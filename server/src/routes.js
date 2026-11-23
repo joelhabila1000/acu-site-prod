@@ -1,6 +1,8 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 const router = express.Router();
 const auth = require("./controllers/auth");
+const transcript = require("./controllers/transcriptApplications");
 const news = require("./controllers/news");
 const events = require("./controllers/events");
 const principalOfficers = require("./controllers/principalOfficers");
@@ -32,6 +34,32 @@ const maintenance = require("./controllers/maintenance");
 
 // Auth
 router.post("/auth/login", auth.loginLimiter, auth.login);
+
+// Transcript & academic-document requests. Submission, tracking and the two
+// supporting uploads are public, so they are rate limited; everything else is
+// editor-only.
+const transcriptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+router.get("/transcript-applications/track", transcriptLimiter, transcript.track);
+router.post("/transcript-applications", transcriptLimiter, transcript.create);
+router.post(
+  "/transcript-applications/uploads",
+  transcriptLimiter,
+  uploads.parseTranscriptUpload,
+  uploads.putDocument,
+);
+router.get("/transcript-applications", auth.requireEditor, transcript.list);
+router.get("/transcript-applications/:id", auth.requireEditor, transcript.get);
+router.put("/transcript-applications/:id", auth.requireEditor, transcript.update);
+router.delete(
+  "/transcript-applications/:id",
+  auth.requireEditor,
+  transcript.remove,
+);
 
 // News
 router.get("/news", news.list);

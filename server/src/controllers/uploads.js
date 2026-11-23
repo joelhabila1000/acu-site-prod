@@ -201,6 +201,19 @@ function parseDocumentUpload(req, res, next) {
   return parseWith(documentUploadFor(maxMb), maxMb)(req, res, next);
 }
 
+// Public transcript applicants upload a certificate and proof of payment, which
+// may be a scan (image) or a PDF, so both families are allowed here. The same
+// signature check applies, so a renamed script is still rejected.
+const transcriptUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: DOCUMENT_MAX_MB * 1024 * 1024 },
+  fileFilter: typeFilter([...IMAGE_TYPES, ...DOCUMENT_TYPES]),
+});
+
+function parseTranscriptUpload(req, res, next) {
+  return parseWith(transcriptUpload, DOCUMENT_MAX_MB)(req, res, next);
+}
+
 // Direct (client-side) uploads. Serverless hosts — Vercel in particular — cap a
 // request body at 4.5 MB, so a file sent through the API is rejected before it
 // reaches us. Instead the browser asks this route for a short-lived token and
@@ -313,6 +326,7 @@ module.exports = {
   parseUpload,
   put,
   parseDocumentUpload,
+  parseTranscriptUpload,
   putDocument,
   clientUploadToken,
 };
