@@ -30,6 +30,15 @@ export default function Reveal({
       return undefined;
     }
 
+    // Anything already on screen at mount is shown straight away. This avoids
+    // a blank first paint (and blank full-page captures) for above-the-fold
+    // content that may never report an intersection.
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top < window.innerHeight && bottom > 0) {
+      setVisible(true);
+      return undefined;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -43,7 +52,17 @@ export default function Reveal({
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+
+    // Safety net: if the observer never fires (headless capture, print, an
+    // already-visible element that never reports an intersection, or a
+    // connector that drops the callback), reveal anyway so content is never
+    // left at opacity 0.
+    const fallback = setTimeout(() => setVisible(true), 1500);
+
+    return () => {
+      clearTimeout(fallback);
+      observer.disconnect();
+    };
   }, []);
 
   return (

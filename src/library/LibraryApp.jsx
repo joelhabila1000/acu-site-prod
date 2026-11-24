@@ -23,7 +23,7 @@ export default function LibraryApp({ base = "" }) {
         <Route index element={<LibraryHome base={base} />} />
         <Route path="catalogue" element={<Catalogue base={base} />} />
         <Route path="catalogue/:slug" element={<CatalogueItem base={base} />} />
-        <Route path="e-resources" element={<EResources />} />
+        <Route path="e-resources" element={<EResources base={base} />} />
         <Route path="services" element={<Services base={base} />} />
         <Route path="about" element={<LibraryAbout base={base} />} />
         <Route path="repository" element={<Repository base={base} />} />

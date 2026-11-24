@@ -513,6 +513,16 @@
   text-align: center;
   color: var(--lib-muted);
 }
+.lib-empty--action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.lib-empty--action p {
+  margin: 0;
+  max-width: 52ch;
+}
 
 /* ---------------------------------------------------------- e-resources */
 .lib-tile {

@@ -11,8 +11,8 @@ const depositSteps = [
     text: "Have the final, approved version of your work ready as a PDF (or the accepted file type for the material).",
   },
   {
-    title: "Contact the library",
-    text: "Submit your work to the University Library, who manage deposits on behalf of staff and students.",
+    title: "Contact the Library",
+    text: "Send your work to the University Library, which manages deposits on behalf of staff and students.",
   },
   {
     title: "Upload and describe",
@@ -99,23 +99,13 @@ export default function Repository() {
           </div>
 
           <div className="repository-hero-visual" aria-hidden="true">
-            <div className="repository-shelf">
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="repository-shelf">
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="repository-shelf">
-              <span />
-              <span />
-              <span />
-            </div>
+            {[0, 1, 2].map((row) => (
+              <div className="repository-shelf" key={row}>
+                {Array.from({ length: 8 }, (_, spine) => (
+                  <span key={spine} />
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -279,14 +269,20 @@ export default function Repository() {
           </div>
 
           {items.length === 0 ? (
-            <p className="repository-empty">
-              No works have been deposited in the repository yet. Please check
-              back soon, or contact the library to deposit your work.
-            </p>
+            <div className="repository-empty">
+              <p>
+                The repository is being populated by the University Library. No
+                works have been published yet — check back soon, or get in touch
+                to deposit your research.
+              </p>
+              <Link className="btn btn-navy" to="/contact">
+                Contact the Library
+              </Link>
+            </div>
           ) : visible.length === 0 ? (
             <p className="repository-empty">
-              No records match your search. Try different keywords or clear the
-              filters.
+              No records match your search. Try different keywords, or clear the
+              filters to see everything.
             </p>
           ) : (
             <div className="repository-results">
@@ -329,8 +325,8 @@ export default function Repository() {
             <p className="eyebrow">Open access</p>
             <h2>How to deposit your work</h2>
             <p>
-              Staff and students can add their research to the repository in
-              four steps.
+              Depositing is handled by the University Library. Here is what to
+              expect, from preparing your files to publication.
             </p>
           </div>
 

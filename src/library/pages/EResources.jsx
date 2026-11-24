@@ -1,10 +1,11 @@
+import { Link } from "react-router-dom";
 import { useLibraryEResources } from "../../data/cms.js";
-import { ERESOURCE_CATEGORIES } from "../../data/library.js";
+import { ERESOURCE_CATEGORIES, libraryPath } from "../../data/library.js";
 import ResourceCard from "../components/ResourceCard.jsx";
 
 const EMPTY = [];
 
-export default function EResources() {
+export default function EResources({ base = "" }) {
   const resources = useLibraryEResources() || EMPTY;
 
   const groups = ERESOURCE_CATEGORIES.map((category) => ({
@@ -50,7 +51,16 @@ export default function EResources() {
       ) : (
         <section className="lib-section">
           <div className="lib-container">
-            <div className="lib-empty">No electronic resources have been listed yet.</div>
+            <div className="lib-empty lib-empty--action">
+              <p>
+                No electronic resources are listed yet. Databases and e-journals
+                are added throughout the session — check back soon, or ask a
+                librarian and we will help you find the right source.
+              </p>
+              <Link className="lib-btn" to={libraryPath(base, "/contact")}>
+                Ask a librarian
+              </Link>
+            </div>
           </div>
         </section>
       )}

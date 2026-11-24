@@ -97,10 +97,24 @@ export default function Repository({ base }) {
               ))}
             </div>
           ) : (
-            <div className="lib-empty">
-              {items.length
-                ? "No records match your search."
-                : "No works have been deposited yet."}
+            <div className="lib-empty lib-empty--action">
+              {items.length ? (
+                <p>
+                  No records match your search. Try a different keyword, or clear
+                  the collection filter.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    No works have been deposited yet. The repository is being
+                    populated by the University Library — check back soon, or
+                    contact us to deposit your research.
+                  </p>
+                  <Link className="lib-btn" to={libraryPath(base, "/contact")}>
+                    Ask about depositing
+                  </Link>
+                </>
+              )}
             </div>
           )}
         </div>
