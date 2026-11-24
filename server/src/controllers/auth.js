@@ -6,7 +6,19 @@ const rateLimit = require("express-rate-limit");
 const SECRET = require("../lib/authSecret");
 const { EDITOR_ROLES, ADMIN_ROLES } = require("../lib/roles");
 
-async function login(req, res) {
+async function login(req, res, next) {
+  // Express 4 does not forward rejected promises from async handlers, and an
+  // unhandled rejection exits the process. A database outage during sign-in
+  // would therefore take the whole API down; forward the error instead so the
+  // login page gets a 500 and the server stays up.
+  try {
+    return await loginUser(req, res);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function loginUser(req, res) {
   // The admin signs in with a username; `email` is still accepted so existing
   // sessions and scripts keep working.
   const { username, email, password } = req.body;
