@@ -242,12 +242,22 @@ Certbot edits the nginx config to redirect 80 → 443 and renews automatically.
 ## 8. First login
 
 - Visit `https://acu.edu.ng/admin`
-- Sign in with username **`admin`** and password **`adminchangeme`** (the seed
-  default; the email `admin@acu.edu.ng` works too)
-- Change the password immediately under **Users & Roles**.
+- The admin account is created by `npm run seed` with **no default password**.
+  Seed with a password you choose:
+
+  ```bash
+  cd server
+  ADMIN_PASSWORD='a-strong-password' npm run seed
+  ```
+
+  Without `ADMIN_PASSWORD`, the seed prints a randomly generated password to the
+  console once — save it, then sign in with username `admin` (the email
+  `admin@acu.edu.ng` works too) and that password.
+- Change the password under **Users & Roles** after signing in.
 
 If the site you are replacing already has an admin account, do **not** run
-`npm run seed` against it — the password would be reset to the default above.
+`npm run seed` against it. The seed never resets an existing admin's password,
+but it does overwrite every site setting and reload the sample content.
 
 ---
 

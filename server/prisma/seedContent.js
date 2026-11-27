@@ -147,15 +147,15 @@ const NAV_LINKS = [
           },
           {
             label: "Student Portal (PGD)",
-            path: "https://pgs.acu.edu.ng/",
+            path: "https://acuoyo.net/index_pgs.php",
           },
           {
             label: "Student Portal (M.A / M.Sc.)",
-            path: "https://pgs.acu.edu.ng/",
+            path: "https://acuoyo.net/index_pgs.php",
           },
           {
             label: "Student Portal (Ph.D)",
-            path: "https://pgs.acu.edu.ng/",
+            path: "https://acuoyo.net/index_pgs.php",
           },
           {
             label: "Transcript Request Procedure",
@@ -217,8 +217,8 @@ const NAV_LINKS = [
 ];
 
 const PORTALS = [
-  { label: "Postgraduate", url: "/portal/postgraduate" },
-  { label: "Undergraduate", url: "https://apply.acu.edu.ng/" },
+  { label: "Postgraduate", url: "https://acuoyo.net/index_pgs.php" },
+  { label: "Undergraduate", url: "https://acuoyo.net/acuonline/" },
   { label: "Part-Time", url: "/admissions/part-time" },
   { label: "Foundation", url: "https://cpfpapply.acu.edu.ng" },
   { label: "CDEL", url: "https://cdel.acu.edu.ng" },

@@ -62,17 +62,29 @@ Use `npm run dev:site` or `npm run dev:api` to run just one.
 
 ## Admin
 
-Go to http://localhost:5173/admin and sign in with a username and password:
+Go to http://localhost:5173/admin and sign in with a username and password.
 
+There is no built-in default password. `npm run seed` creates the account
+`admin` with either:
+
+- the password in the `ADMIN_PASSWORD` environment variable, if you set one, or
+- a randomly generated password, printed **once** to the console when the
+  account is created.
+
+```bash
+cd server
+ADMIN_PASSWORD='choose-something-strong' npm run seed
 ```
-admin / adminchangeme
-```
 
-The seeded admin gets the username `admin`. Every account can have a username
-set in **Users & Roles**; leave it blank to sign in with the email address
-instead. Both work, so an account without a username still signs in normally.
+Leave `ADMIN_PASSWORD` unset and copy the generated password from the seed
+output instead. Re-running the seed never changes the password of an admin that
+already exists, so a fresh seed cannot hand the account to anyone.
 
-Change that password in **Users & Roles** as soon as you can.
+Every account can have a username set in **Users & Roles**; leave it blank to
+sign in with the email address instead. Both work, so an account without a
+username still signs in normally.
+
+Change the password under **Users & Roles** after the first sign-in.
 
 ## University Library (library.acu.edu.ng)
 

@@ -110,10 +110,10 @@ export default function Footer() {
             </div>
             <div className="footer-links-col">
               <h1><span style={{ color: "white" }}>Portals</span></h1>
-              <Link to="apply.acu.edu.ng">Apply</Link>
-              <Link to="portal.acu.edu.ng">Undergraduate</Link>
-              <Link to="pgs.acu.edu.ng">Postgraduate</Link>
-              <a href="cpfpapply.acu.edu.ng">Foundation</a>
+              <a href="https://apply.acu.edu.ng/" target="_blank" rel="noopener noreferrer">Apply</a>
+              <a href="https://acuoyo.net/acuonline/" target="_blank" rel="noopener noreferrer">Undergraduate</a>
+              <a href="https://acuoyo.net/index_pgs.php" target="_blank" rel="noopener noreferrer">Postgraduate</a>
+              <a href="https://cpfpapply.acu.edu.ng" target="_blank" rel="noopener noreferrer">Foundation</a>
 
             </div>
           </div>

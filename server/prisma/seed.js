@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 const slugify = require("slugify");
@@ -13,6 +14,17 @@ function slug(value) {
   return slugify(value, { lower: true, strict: true });
 }
 
+// There is deliberately no built-in default password: a well-known admin
+// password is the single easiest way into a deployment. Take one from
+// ADMIN_PASSWORD when it is set, otherwise generate a random one and print it
+// once so the operator can sign in and change it.
+function initialAdminPassword() {
+  const configured = String(process.env.ADMIN_PASSWORD || "").trim();
+  if (configured) return { password: configured, generated: false };
+  const password = crypto.randomBytes(18).toString("base64url");
+  return { password, generated: true };
+}
+
 async function seedRolesAndAdmin() {
   for (const name of EDITOR_ROLES) {
     await prisma.role.upsert({
@@ -25,27 +37,41 @@ async function seedRolesAndAdmin() {
     where: { name: "Super Admin" },
   });
 
-  const passwordHash = await bcrypt.hash("adminchangeme", 10);
-  const admin = await prisma.user.upsert({
+  const existing = await prisma.user.findUnique({
     where: { email: "admin@acu.edu.ng" },
-    update: {},
-    create: {
+  });
+
+  // Never reset the password of an admin that already exists — that is how a
+  // re-run of the seed used to hand the account back to whoever knows the
+  // seed value.
+  if (existing) {
+    if (existing.username) return existing;
+    return prisma.user.update({
+      where: { id: existing.id },
+      data: { username: "admin" },
+    });
+  }
+
+  const { password, generated } = initialAdminPassword();
+  const admin = await prisma.user.create({
+    data: {
       name: "ACU Admin",
       username: "admin",
       email: "admin@acu.edu.ng",
-      passwordHash,
+      passwordHash: await bcrypt.hash(password, 10),
       roleId: superRole.id,
     },
   });
 
-  // Databases created before usernames existed have none on the admin row. Give
-  // it one, but never overwrite a username that has already been set.
-  if (!admin.username) {
-    return prisma.user.update({
-      where: { id: admin.id },
-      data: { username: "admin" },
-    });
+  if (generated) {
+    console.log(
+      "\n  Admin account created.\n" +
+        "  Username: admin\n" +
+        `  Password: ${password}\n` +
+        "  This password is shown once. Change it after signing in.\n",
+    );
   }
+
   return admin;
 }
 
