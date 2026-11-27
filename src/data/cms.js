@@ -93,6 +93,17 @@ function asArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+// The Vercel Blob store that holds the older uploads has been blocked, so every
+// URL on it answers 403 ("Your store is blocked"). Rendering those leaves an
+// empty grey panel, so treat them as missing: the card/page then falls back to
+// the bundled imagery instead. If the store is ever restored, drop this.
+const DEAD_IMAGE_HOSTS = ["blob.vercel-storage.com"];
+
+function isUsableImage(url) {
+  if (typeof url !== "string" || !url) return false;
+  return !DEAD_IMAGE_HOSTS.some((host) => url.includes(host));
+}
+
 // Photographs are stored as [{ url, caption }]; tolerate a bare string too so
 // older/imported data still renders.
 function mapImages(value) {
@@ -105,7 +116,7 @@ function mapImages(value) {
             caption: (item && item.caption) || "",
           },
     )
-    .filter((item) => item.url);
+    .filter((item) => isUsableImage(item.url));
 }
 
 function firstImage(images) {
@@ -248,7 +259,10 @@ function mapNews(row) {
     date: row.publishedAt || row.createdAt,
     excerpt: row.excerpt || stripHtml(row.content),
     body: htmlToParagraphs(row.content),
-    image: row.featuredImage || firstImage(photos),
+    image:
+      (isUsableImage(row.featuredImage) && row.featuredImage) ||
+      firstImage(photos) ||
+      NEWS_IMAGE_FALLBACKS[row.id % NEWS_IMAGE_FALLBACKS.length],
     images: photos,
     category: row.category,
     slug: row.slug || slugify(row.title),
@@ -268,7 +282,10 @@ function mapEvent(row) {
     date: row.eventDate,
     excerpt: row.description,
     body: row.description,
-    image: row.image || firstImage(photos),
+    image:
+      (isUsableImage(row.image) && row.image) ||
+      firstImage(photos) ||
+      NEWS_IMAGE_FALLBACKS[row.id % NEWS_IMAGE_FALLBACKS.length],
     images: photos,
     venue: row.venue || null,
     startTime: row.startTime || "",
@@ -778,7 +795,7 @@ export function ContentProvider({ children }) {
             title: row.title,
             date: formatDate(row.publishedAt || row.createdAt),
             image:
-              row.featuredImage ||
+              (isUsableImage(row.featuredImage) && row.featuredImage) ||
               firstImage(photos) ||
               NEWS_IMAGE_FALLBACKS[index % NEWS_IMAGE_FALLBACKS.length],
             url: `/news/${row.slug || slugify(row.title)}`,
