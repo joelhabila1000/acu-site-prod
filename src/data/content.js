@@ -117,11 +117,11 @@ export const NAV_LINKS = [
             path: "/student-services/undergraduate-schedule-of-fees",
           },
           {
-            label: "Course Registration / Result Portal",
+            label: "Course Reg. / Result Portal",
             path: "/student-services/undergraduate-course-registration",
           },
           {
-            label: "Transcript Request Procedure",
+            label: "Transcript Req. Procedure",
             path: "/student-services/transcript-request",
           },
           {

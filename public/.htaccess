@@ -7,6 +7,13 @@
 
   # Let real files and directories (assets, favicon, etc.) load normally
   RewriteRule ^index\.html$ - [L]
+
+  # The API and uploaded files are never SPA routes. Leave them for the Node
+  # process (reverse-proxied under /api and /uploads); rewriting them to
+  # index.html would answer an upload POST with the HTML page. This sits above
+  # the -f/-d guards so it still applies when the path happens to exist on disk.
+  RewriteRule ^(api|uploads)(/|$) - [L]
+
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
 

@@ -18,7 +18,6 @@ import PostgraduatePortal from "./pages/PostgraduatePortal.jsx";
 import HostelPortal from "./pages/HostelPortal.jsx";
 import Admin from "./admin/AdminApp.jsx";
 import Maintenance from "./pages/Maintenance.jsx";
-import NotFound from "./pages/NotFound.jsx";
 import Listofcourses from "./pages/ListOfCourses.jsx";
 import BackToTop from "./components/BackToTop.jsx";
 import NewsEventsPage from "./pages/NewsEventsPage.jsx";
@@ -177,7 +176,12 @@ export default function App() {
             path="/principal-officers/:slug"
             element={<PrincipalOfficerDetail />}
           />
-          <Route path="*" element={<NotFound />} />
+          {/* Any other path is looked up as a page created in the admin. Adding
+              a page at a brand-new address (e.g. /scholarships) therefore works
+              without a code change; SectionPage renders NotFound when no page
+              exists, so unknown URLs still 404. Fixed routes above always win,
+              which keeps /news/:slug and friends out of this catch-all. */}
+          <Route path="*" element={<SectionPage />} />
         </Routes>
       </main>
       <BackToTop />

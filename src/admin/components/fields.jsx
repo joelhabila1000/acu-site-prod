@@ -11,7 +11,9 @@ function toDateInput(value) {
 
 // Prefers a direct browser→Vercel Blob upload so large files are not stopped by
 // the serverless request-body limit, then falls back to the multipart endpoint
-// on hosts without a Blob store (e.g. local dev writing to disk).
+// on hosts without a Blob store (e.g. local dev writing to disk). When BOTH
+// fail, the multipart error is the useful one — the direct attempt just reports
+// that Blob is unavailable — so surface that instead of swallowing it.
 async function uploadWithFallback({
   authClientUpload,
   authUpload,
@@ -22,13 +24,19 @@ async function uploadWithFallback({
 }) {
   try {
     return await authClientUpload("/api/uploads/client", file, { kind, maxMb });
-  } catch {
+  } catch (directError) {
     // The multipart fallback honours the same limit, so a field that allows
     // larger files (e.g. lecture proceedings) is not capped at the default.
     const path = maxMb
       ? `${serverPath}?maxMb=${encodeURIComponent(maxMb)}`
       : serverPath;
-    return await authUpload(path, file);
+    try {
+      return await authUpload(path, file);
+    } catch (uploadError) {
+      // Blob is simply not configured here; its message says nothing useful.
+      if (/not configured/i.test(directError.message || "")) throw uploadError;
+      throw new Error(`${uploadError.message} (direct upload: ${directError.message})`);
+    }
   }
 }
 

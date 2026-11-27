@@ -262,36 +262,63 @@ async function clientUploadToken(req, res) {
   }
 }
 
-// Writes the buffer to Vercel Blob when configured, otherwise to local disk,
-// and returns the URL of the stored file. Local uploads come back as a path
-// relative to the API (`/uploads/<name>`); the client rebases it against
-// VITE_API_BASE, so it resolves through the same origin as the rest of the API
-// — the dev proxy locally, the API host when the site is deployed apart —
-// rather than a host baked in at upload time.
-async function storeFile(file) {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (token) {
-    const { put: blobPut } = require("@vercel/blob");
-    const blob = await blobPut(
-      `acu/${safeName(file)}`,
-      file.buffer,
-      { access: "public", token, contentType: file.mimetype },
-    );
-    return blob.url;
-  }
+// Whether a file written to LOCAL_DIR survives a redeploy. On Vercel the code
+// bundle is read-only and /tmp is wiped between invocations, so writing to disk
+// there either throws or hands back a URL that will 404 — better to report the
+// Blob failure than to pretend the upload worked.
+function diskIsPersistent() {
+  return !process.env.VERCEL;
+}
 
+function writeToDisk(file) {
   fs.mkdirSync(LOCAL_DIR, { recursive: true });
   const name = safeName(file);
   fs.writeFileSync(path.join(LOCAL_DIR, name), file.buffer);
   return `/uploads/${name}`;
 }
 
+// Writes the buffer to Vercel Blob when configured, otherwise to local disk,
+// and returns the URL of the stored file. A configured-but-failing store (a
+// suspended account, say) falls back to disk instead of failing the upload, so
+// one broken third-party service cannot block content editing. Local uploads
+// come back as a path relative to the API (`/uploads/<name>`); the client
+// rebases it against VITE_API_BASE, so it resolves through the same origin as
+// the rest of the API — the dev proxy locally, the API host when the site is
+// deployed apart — rather than a host baked in at upload time.
+async function storeFile(file) {
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  if (token) {
+    try {
+      const { put: blobPut } = require("@vercel/blob");
+      const blob = await blobPut(
+        `acu/${safeName(file)}`,
+        file.buffer,
+        { access: "public", token, contentType: file.mimetype },
+      );
+      return blob.url;
+    } catch (error) {
+      if (!diskIsPersistent()) throw error;
+      console.warn(
+        `Blob upload failed (${error.code || error.message}); storing the file ` +
+          "on disk instead.",
+      );
+    }
+  }
+
+  return writeToDisk(file);
+}
+
 function storageError(error) {
+  const reason = error.code || error.message || "unknown error";
+  if (process.env.BLOB_READ_WRITE_TOKEN && !diskIsPersistent()) {
+    return (
+      "The file store rejected this upload and this host has no persistent " +
+      `disk to fall back to. Check BLOB_READ_WRITE_TOKEN. (${reason})`
+    );
+  }
   return (
-    "File storage is not configured on this host. Set BLOB_READ_WRITE_TOKEN " +
-    "or point UPLOAD_DIR at a persistent folder. (" +
-    (error.code || error.message) +
-    ")"
+    `The file could not be stored. Check that UPLOAD_DIR (${LOCAL_DIR}) exists ` +
+    `and that the server can write to it. (${reason})`
   );
 }
 

@@ -112,15 +112,31 @@ export default function SectionPage() {
                 marginTop: 8,
               }}
             >
-              {links.map((link) => (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  className="btn btn-navy btn-sm"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {links.map((link) => {
+                // The admin labels these "A site path (/contact) or a full
+                // URL", so a full URL has to become a real anchor — a router
+                // Link would treat it as an in-site path.
+                const isExternal = /^https?:\/\//i.test(link.path || "");
+                return isExternal ? (
+                  <a
+                    key={link.path}
+                    href={link.path}
+                    className="btn btn-navy btn-sm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    className="btn btn-navy btn-sm"
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </div>
           )}
 

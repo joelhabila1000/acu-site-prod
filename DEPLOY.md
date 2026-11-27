@@ -287,6 +287,9 @@ sudo systemctl restart acu
 | `vite: not found` at build | installed with `NODE_ENV=production`; use `npm install --include=dev`. |
 | 404 on refresh at `/sustainability` | `dist/` missing, so the SPA fallback is not registered — run `npm run build`. |
 | Uploads vanish after a deploy | `UPLOAD_DIR` points inside the repo. |
+| Upload fails: "The file store rejected this upload…" | `BLOB_READ_WRITE_TOKEN` is set to a store that is suspended/deleted, and `VERCEL` is set (no disk fallback). Unset the token to use disk. |
+| Upload succeeds but the image 404s | The API host and site host differ — set `PUBLIC_BASE_URL`, or proxy `/uploads` to Node. |
+| An upload POST returns HTML | Apache rewrote `/api/…` to `index.html`; `dist/.htaccess` is stale — rebuild so the `/api` and `/uploads` passthrough rules ship. |
 | Large PDFs fail with 413 | nginx `client_max_body_size` below the app's limit. |
 | Everyone shares one rate-limit bucket | `TRUST_PROXY` not set. |
 | CORS errors in the console | site origin missing from `CORS_ORIGINS`. |
