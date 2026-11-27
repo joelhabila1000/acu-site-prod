@@ -31,6 +31,7 @@ import StaffDirectory from "./pages/StaffDirectory.jsx";
 import PrincipalOfficerDetail from "./pages/PrincipalOfficerDetail.jsx";
 import InauguralLectures, { LectureDetail } from "./pages/InauguralLectures.jsx";
 import SectionPage from "./pages/SectionPage.jsx";
+import TranscriptRequest from "./pages/TranscriptRequest.jsx";
 import Publications from "./pages/Publications.jsx";
 import Library from "./pages/Library.jsx";
 import Repository from "./pages/Repository.jsx";
@@ -154,6 +155,11 @@ export default function App() {
           <Route path="/resources/:page" element={<SectionPage />} />
           <Route path="/student-life" element={<SectionPage />} />
           <Route path="/student-life/:page" element={<SectionPage />} />
+          {/* The transcript page has its own form, so it precedes :page */}
+          <Route
+            path="/student-services/transcript-request"
+            element={<TranscriptRequest />}
+          />
           <Route path="/student-services/:page" element={<SectionPage />} />
           <Route path="/research" element={<SectionPage />} />
           <Route path="/research/publications" element={<Publications />} />

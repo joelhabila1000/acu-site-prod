@@ -38,6 +38,11 @@ export const ROUTE_META = {
     description:
       "Live and on-demand webinars from Ajayi Crowther University, Oyo: research, teaching, careers and sustainability sessions, free and open to everyone.",
   },
+  "/student-services/transcript-request": {
+    title: "Transcript Request | Ajayi Crowther University, Oyo",
+    description:
+      "Request an official transcript, recommendation letter, English proficiency certificate or academic verification from Ajayi Crowther University, Oyo — apply online and track your request.",
+  },
   "/listofcourses": {
     title: "List of Courses | Ajayi Crowther University, Oyo",
     description:
