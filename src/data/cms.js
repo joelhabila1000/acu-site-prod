@@ -93,11 +93,20 @@ function asArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
-// The Vercel Blob store that holds the older uploads has been blocked, so every
-// URL on it answers 403 ("Your store is blocked"). Rendering those leaves an
-// empty grey panel, so treat them as missing: the card/page then falls back to
-// the bundled imagery instead. If the store is ever restored, drop this.
-const DEAD_IMAGE_HOSTS = ["blob.vercel-storage.com"];
+// The Vercel Blob store that holds the older uploads was blocked, so every URL
+// on it answers 403 ("Your store is blocked"). Rendering those leaves an empty
+// grey panel, so treat them as missing and let the card/page fall back to the
+// bundled imagery instead.
+//
+// Driven by VITE_DEAD_IMAGE_HOSTS so restoring the store does not need a code
+// change: set it to an empty string in the build environment and the guard
+// disappears. Leaving it unset keeps the blocked host masked.
+const DEAD_IMAGE_HOSTS = (
+  import.meta.env.VITE_DEAD_IMAGE_HOSTS ?? "blob.vercel-storage.com"
+)
+  .split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
 
 function isUsableImage(url) {
   if (typeof url !== "string" || !url) return false;
