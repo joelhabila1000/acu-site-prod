@@ -11,12 +11,12 @@ Everything runs locally: the site, the API and the database.
 | --- | --- | --- |
 | Public site | `src/` (React + Vite, builds to `dist/`) | http://localhost:5173 |
 | API + admin CMS | `server/` (Express + Prisma) | http://localhost:4000 |
-| Database | PostgreSQL (Neon) | `DATABASE_URL` in `server/.env` |
+| Database | MySQL (Hostinger) | `DATABASE_URL` in `server/.env` |
 | Image uploads | `uploads/` (served at `/uploads/...`) | local disk |
 
 ## Running locally
 
-You need **Node 20+** and a **PostgreSQL** database.
+You need **Node 20+** and a **MySQL** database.
 
 ### 1. Install dependencies
 
@@ -30,11 +30,15 @@ cd server && npm install
 
 ### 2. Point at a database
 
-The app runs on **PostgreSQL** — locally any Postgres server, and in production
-the Neon database configured in [server/.env](server/.env). Set `DATABASE_URL`
-there to your connection string; see
-[server/.env.example](server/.env.example) for the expected format (the Neon
-`-pooler` host is fine for the serverless runtime).
+The app runs on **MySQL** — locally any MySQL/MariaDB server, and in production
+the Hostinger database configured in [server/.env](server/.env). Set
+`DATABASE_URL` there; see [server/.env.example](server/.env.example) for the
+format. Use `127.0.0.1` rather than `localhost`, because Node resolves
+`localhost` to the IPv6 loopback `::1` which the database user is usually not
+granted.
+
+Coming from the old Neon/PostgreSQL setup? Read
+[MIGRATION-MYSQL.md](MIGRATION-MYSQL.md).
 
 ### 3. Create the tables and load the starting content
 

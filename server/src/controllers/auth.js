@@ -26,12 +26,11 @@ async function loginUser(req, res) {
   if (!identifier || !password)
     return res.status(400).json({ error: "Username and password required" });
 
+  // MySQL's default collation (utf8mb4_*_ci) is already case-insensitive, so
+  // `mode: "insensitive"` is neither available nor needed on the MySQL client.
   const user = await prisma.user.findFirst({
     where: {
-      OR: [
-        { username: { equals: identifier, mode: "insensitive" } },
-        { email: { equals: identifier, mode: "insensitive" } },
-      ],
+      OR: [{ username: { equals: identifier } }, { email: { equals: identifier } }],
     },
     include: { role: true },
   });

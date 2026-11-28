@@ -15,7 +15,12 @@
     "migrate:deploy": "prisma migrate deploy",
     "seed": "node prisma/seed.js",
     "seed:pages": "node prisma/seedPages.js",
-    "sync:nav": "node prisma/syncNav.js"
+    "sync:nav": "node prisma/syncNav.js",
+    "db:preflight": "node scripts/preflight-audit.cjs",
+    "db:export": "node scripts/export-postgres.js",
+    "db:import": "node scripts/import-mysql.js",
+    "db:verify": "node scripts/verify-migration.js",
+    "db:baseline": "prisma migrate dev --name init"
   },
   "dependencies": {
     "@prisma/client": "^5.4.0",

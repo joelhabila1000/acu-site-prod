@@ -16,6 +16,10 @@ uploads/
 # committed, and never served statically.
 uploads-private/
 
+# Database export used by the Postgres -> MySQL migration: a full copy of the
+# live database. Local only.
+.migration/
+
 # Local build/deploy artifacts (API zip, site zip, database dump). The dump
 # contains password hashes and staff data, so it must never be committed.
 deploy/

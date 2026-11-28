@@ -53,9 +53,9 @@ async function list(req, res) {
   if (category) where.category = category;
   if (q) {
     where.OR = [
-      { name: { contains: q, mode: "insensitive" } },
-      { provider: { contains: q, mode: "insensitive" } },
-      { description: { contains: q, mode: "insensitive" } },
+      { name: { contains: q } },
+      { provider: { contains: q } },
+      { description: { contains: q } },
     ];
   }
   const items = await prisma.libraryEResource.findMany({

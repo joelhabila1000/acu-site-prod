@@ -3,9 +3,12 @@ generator client {
 }
 
 datasource db {
-  // PostgreSQL (Neon on Vercel). DATABASE_URL is a Neon Postgres connection
-  // string; the "-pooler" host is fine for the serverless runtime.
-  provider = "postgresql"
+  // MySQL (Hostinger). DATABASE_URL is a mysql:// connection string. On
+  // Hostinger use 127.0.0.1 rather than localhost: Node resolves localhost to
+  // the IPv6 loopback ::1, which the database user is not granted.
+  // The previous PostgreSQL schema is kept at legacy-postgres.prisma so a dump
+  // can still be produced from Neon during the migration window.
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -60,15 +63,15 @@ model Page {
   path           String   @unique
   title          String
   crumb          String?
-  lede           String?  @db.Text
+  lede           String?  @db.LongText
   sections       Json?
   facts          Json?
   links          Json?
   calendar       Json?
   ctaLabel       String?
-  ctaHref        String?
+  ctaHref        String?  @db.VarChar(512)
   ctaExternal    Boolean  @default(false)
-  attachmentUrl  String?
+  attachmentUrl  String?  @db.VarChar(512)
   attachmentName String?
   attachmentSize Int?
   attachmentType String?
@@ -96,14 +99,14 @@ model TranscriptApplication {
   graduationYear     String?
   category           String   @default("graduate")
   institutionName    String?
-  institutionAddress String?  @db.Text
+  institutionAddress String?  @db.LongText
   destinationCountry String?
   institutionEmail   String?
   wesReference       String?
   ddrCode            String?
-  notes              String?  @db.Text
-  certificateUrl     String?
-  paymentProofUrl    String?
+  notes              String?  @db.LongText
+  certificateUrl     String?  @db.VarChar(512)
+  paymentProofUrl    String?  @db.VarChar(512)
   status             String   @default("submitted")
   history            Json?
   createdAt          DateTime @default(now())
@@ -112,14 +115,14 @@ model TranscriptApplication {
 
 model News {
   id           Int @id @default(autoincrement())
-  title        String
+  title        String   @db.VarChar(512)
   slug         String @unique
-  excerpt      String? @db.Text
-  content      String @db.Text
-  featuredImage String?
+  excerpt      String? @db.LongText
+  content      String @db.LongText
+  featuredImage String? @db.VarChar(512)
   // Extra photographs for the article: [{ url, caption }]
   images       Json?
-  category     String?
+  category     String? @db.VarChar(512)
   authorId     Int
   author       User @relation(fields: [authorId], references: [id])
   status       String @default("draft")
@@ -131,8 +134,8 @@ model News {
 
 model Event {
   id          Int @id @default(autoincrement())
-  title       String
-  description String @db.Text
+  title       String   @db.VarChar(512)
+  description String @db.LongText
   image       String?
   // Extra photographs from the event: [{ url, caption }]
   images      Json?
@@ -147,11 +150,11 @@ model Event {
 
 model Faculty {
   id Int @id @default(autoincrement())
-  name String
+  name String @db.VarChar(512)
   slug String @unique
-  description String? @db.Text
+  description String? @db.LongText
   tagline String?
-  summary String? @db.Text
+  summary String? @db.LongText
   dean String?
   image String?
   programmes Json?
@@ -170,10 +173,10 @@ model Faculty {
 model PrincipalOfficer {
   id Int @id @default(autoincrement())
   slug String @unique
-  name String
+  name String @db.VarChar(512)
   role String
   image String?
-  summary String? @db.Text
+  summary String? @db.LongText
   bio Json?
   qualifications Json?
   memberships Json?
@@ -194,9 +197,9 @@ model Department {
   id Int @id @default(autoincrement())
   facultyId Int
   faculty Faculty @relation(fields:[facultyId], references:[id])
-  name String
+  name String @db.VarChar(512)
   slug String @unique
-  description String? @db.Text
+  description String? @db.LongText
   headOfDepartment String?
   email String?
   phone String?
@@ -212,11 +215,11 @@ model Programme {
   faculty Faculty @relation(fields:[facultyId], references:[id])
   departmentId Int?
   department Department? @relation(fields:[departmentId], references:[id])
-  name String
+  name String @db.VarChar(512)
   slug String @unique
   degreeType String?
-  description String? @db.Text
-  requirements String? @db.Text
+  description String? @db.LongText
+  requirements String? @db.LongText
   duration String?
   programmeType String?
   status String @default("active")
@@ -226,18 +229,18 @@ model Programme {
 
 model Staff {
   id Int @id @default(autoincrement())
-  title String?
-  name String
+  title String? @db.VarChar(512)
+  name String @db.VarChar(512)
   slug String @unique
-  profileImage String?
-  position String?
+  profileImage String? @db.VarChar(512)
+  position String? @db.VarChar(512)
   // "academic" (teaching) or "non-academic" (ICT, bursary, bookshop, …)
   staffType String @default("academic")
   facultyId Int?
   departmentId Int?
   // Place of work for non-academic staff, who have no faculty or department.
   unit String?
-  biography String? @db.Text
+  biography String? @db.LongText
   email String?
   phone String?
   linkedin String?
@@ -255,10 +258,10 @@ model Staff {
 
 model GalleryAlbum {
   id Int @id @default(autoincrement())
-  name String
+  name String @db.VarChar(512)
   slug String? @unique
-  description String? @db.Text
-  coverImage String?
+  description String? @db.LongText
+  coverImage String? @db.VarChar(512)
   sortOrder Int @default(0)
   status String @default("published")
   createdAt DateTime @default(now())
@@ -270,8 +273,8 @@ model GalleryImage {
   id Int @id @default(autoincrement())
   albumId Int
   album GalleryAlbum @relation(fields:[albumId], references:[id], onDelete: Cascade)
-  imageUrl String
-  caption String? @db.Text
+  imageUrl String @db.VarChar(512)
+  caption String? @db.LongText
   sortOrder Int @default(0)
   uploadedBy Int?
   createdAt DateTime @default(now())
@@ -279,10 +282,10 @@ model GalleryImage {
 
 model Document {
   id Int @id @default(autoincrement())
-  title String
-  description String? @db.Text
+  title String @db.VarChar(512)
+  description String? @db.LongText
   category String?
-  fileUrl String
+  fileUrl String @db.VarChar(512)
   fileName String
   fileType String
   fileSize Int
@@ -296,12 +299,12 @@ model InauguralLecture {
   id           Int       @id @default(autoincrement())
   number       Int
   lecturer     String?
-  lecturerRole String?
-  title        String?
-  summary      String?   @db.Text
+  lecturerRole String? @db.VarChar(512)
+  title        String?  @db.VarChar(512)
+  summary      String?   @db.LongText
   lectureDate  DateTime?
   venue        String?
-  fileUrl      String?
+  fileUrl      String? @db.VarChar(512)
   status       String    @default("published")
   sortOrder    Int       @default(0)
   createdAt    DateTime  @default(now())
@@ -310,8 +313,8 @@ model InauguralLecture {
 
 model Announcement {
   id Int @id @default(autoincrement())
-  title String
-  content String @db.Text
+  title String @db.VarChar(512)
+  content String @db.LongText
   priority Int @default(1)
   status String @default("draft")
   publishedAt DateTime?
@@ -340,7 +343,7 @@ model ContactMessage {
   phone     String?
   programme String?
   subject   String?
-  message   String   @db.Text
+  message   String   @db.LongText
   // Which form it came from: "contact" or "admissions".
   source    String   @default("contact")
   status    String   @default("new")
@@ -352,13 +355,13 @@ model ContactMessage {
 model HomepageSetting {
   id Int @id @default(autoincrement())
   key String @unique
-  value String @db.Text
+  value String @db.LongText
   updatedAt DateTime @updatedAt
 }
 
 model ContactInfo {
   id Int @id @default(autoincrement())
-  address String? @db.Text
+  address String? @db.LongText
   phone String?
   email String?
   social Json?
@@ -372,16 +375,16 @@ model ActivityLog {
   action String
   entity String
   entityId Int?
-  description String? @db.Text
+  description String? @db.LongText
   createdAt DateTime @default(now())
   user User? @relation(fields:[userId], references:[id])
 }
 
 model Publication {
   id              Int      @id @default(autoincrement())
-  title           String
+  title           String   @db.VarChar(512)
   // Comma-separated author names, in the order they should be displayed.
-  authors         String   @db.Text
+  authors         String @db.LongText
   // Journal article | Book | Book chapter | Conference paper | Thesis
   publicationType String   @default("Journal article")
   venue           String?
@@ -391,9 +394,9 @@ model Publication {
   pages           String?
   doi             String?
   url             String?
-  abstract        String?  @db.Text
+  abstract        String?  @db.LongText
   faculty         String?
-  fileUrl         String?
+  fileUrl         String? @db.VarChar(512)
   featured        Boolean  @default(false)
   status          String   @default("published")
   sortOrder       Int      @default(0)
@@ -409,7 +412,7 @@ model Hostel {
   slug         String   @unique
   // male | female | mixed — used to filter what a student may apply for.
   gender       String   @default("mixed")
-  description  String?  @db.Text
+  description  String?  @db.LongText
   image        String?
   location     String?
   status       String   @default("active")
@@ -480,8 +483,8 @@ model HostelApplication {
   // pending | approved | rejected | allocated | checked_in | checked_out
   status          String          @default("pending")
   preferredGender String?
-  notes           String?         @db.Text
-  adminNote       String?         @db.Text
+  notes           String?         @db.LongText
+  adminNote       String?         @db.LongText
   checkedInAt     DateTime?
   checkedOutAt    DateTime?
   createdAt       DateTime        @default(now())
@@ -515,7 +518,7 @@ model MaintenanceRequest {
   bedId       Int?
   bed         Bed?            @relation(fields: [bedId], references: [id])
   category    String          @default("general")
-  description String          @db.Text
+  description String          @db.LongText
   priority    String          @default("normal")
   // open | in_progress | resolved
   status      String          @default("open")
@@ -528,11 +531,11 @@ model MaintenanceRequest {
 // file hosted by the site.
 model RepositoryItem {
   id          Int       @id @default(autoincrement())
-  title       String
+  title       String   @db.VarChar(512)
   slug        String    @unique
   itemType    String
   authors     String
-  abstract    String?   @db.Text
+  abstract    String?   @db.LongText
   keywords    String?
   faculty     String?
   department  String?
@@ -542,7 +545,7 @@ model RepositoryItem {
   publisher   String?
   doi         String?
   language    String?   @default("English")
-  fileUrl     String?
+  fileUrl     String? @db.VarChar(512)
   fileName    String?
   fileType    String?
   fileSize    Int?
@@ -564,10 +567,10 @@ model LibraryBranch {
   name      String
   slug      String   @unique
   campus    String?
-  address   String?  @db.Text
+  address   String?  @db.LongText
   phone     String?
   email     String?
-  mapEmbed  String?  @db.Text
+  mapEmbed  String?  @db.LongText
   image     String?
   // Opening hours: [{ day, opens, closes }]
   hours     Json?
@@ -580,9 +583,9 @@ model LibraryBranch {
 
 model LibraryBook {
   id              Int            @id @default(autoincrement())
-  title           String
+  title           String   @db.VarChar(512)
   slug            String         @unique
-  authors         String
+  authors         String @db.VarChar(512)
   isbn            String?
   publisher       String?
   publishedYear   Int?
@@ -591,7 +594,7 @@ model LibraryBook {
   resourceType    String         @default("Book")
   subject         String?
   callNumber      String?
-  description     String?        @db.Text
+  description     String?        @db.LongText
   coverImage      String?
   language        String?        @default("English")
   branchId        Int?
@@ -600,7 +603,7 @@ model LibraryBook {
   availability    String         @default("available")
   copies          Int            @default(1)
   availableCopies Int            @default(1)
-  fileUrl         String?
+  fileUrl         String? @db.VarChar(512)
   fileName        String?
   fileType        String?
   fileSize        Int?
@@ -621,10 +624,10 @@ model LibraryEResource {
   provider    String?
   // Database | E-journal | E-book | Open access | Repository | Other
   category    String   @default("Database")
-  description String?  @db.Text
-  accessUrl   String
+  description String?  @db.LongText
+  accessUrl   String @db.VarChar(512)
   accessNote  String?
-  logo        String?
+  logo        String? @db.VarChar(512)
   status      String   @default("published")
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
@@ -633,10 +636,10 @@ model LibraryEResource {
 
 model LibraryService {
   id          Int      @id @default(autoincrement())
-  title       String
+  title       String   @db.VarChar(512)
   slug        String   @unique
   summary     String?
-  description String?  @db.Text
+  description String?  @db.LongText
   icon        String?
   sortOrder   Int      @default(0)
   status      String   @default("published")

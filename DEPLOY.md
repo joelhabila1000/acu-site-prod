@@ -6,11 +6,15 @@ This stack is one long-running Node process plus a PostgreSQL database:
 | --- | --- | --- |
 | Public site | static `dist/` built by Vite | served by the API process (already wired) |
 | API + admin | Express + Prisma (Node) | the same Node process |
-| Database | PostgreSQL (Neon, or Postgres on the server) | cloud or local |
+| Database | MySQL (Hostinger); the app also ran PostgreSQL/Neon previously | 127.0.0.1:3306 |
 | Uploads | images/PDFs on disk | a persistent folder outside the repo |
 
 The Express app already serves the built SPA and falls back to `index.html`, so
 **one Node process serves the whole site** — no separate web hosting needed.
+
+> **Migrating an existing install from Neon?** See
+> [MIGRATION-MYSQL.md](MIGRATION-MYSQL.md) first — it covers the data move,
+> verification and rollback. This file assumes a fresh MySQL target.
 
 ---
 
@@ -115,22 +119,21 @@ cd ~/acu
 
 ## 3. Database
 
-### 3a. Keep Neon (simplest)
+The schema targets **MySQL**. On Hostinger, create it in hPanel → Databases →
+MySQL Databases and use the `127.0.0.1` host (Node resolves `localhost` to `::1`,
+which the database user is not granted).
 
-Use the pooled connection string from the Neon dashboard as `DATABASE_URL`.
-Nothing else to install — just make sure the VPS can reach it.
-
-### 3b. Postgres on the VPS
+For a fresh database:
 
 ```bash
-sudo apt install -y postgresql
-sudo -u postgres psql -c "CREATE USER acu WITH PASSWORD 'CHANGE_ME';"
-sudo -u postgres psql -c "CREATE DATABASE acu_cms OWNER acu;"
+cd server
+npx prisma migrate deploy    # or: mysql -u USER -p DBNAME < prisma/baseline-mysql.sql
 ```
 
-`DATABASE_URL="postgresql://acu:CHANGE_ME@127.0.0.1:5432/acu_cms?schema=public"`
+Moving an existing Neon database? Use [MIGRATION-MYSQL.md](MIGRATION-MYSQL.md) —
+it exports, imports and verifies, and keeps Neon as the rollback source.
 
-Then push the schema and seed (step 6).
+Then seed a fresh install only (step 6).
 
 ---
 
@@ -143,8 +146,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
 ```ini
-# Postgres (Neon or local)
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/acu_cms?sslmode=require"
+# MySQL (Hostinger). 127.0.0.1, not localhost — see step 3.
+DATABASE_URL="mysql://USER:PASSWORD@127.0.0.1:3306/DBNAME"
 
 # REQUIRED: the API refuses to start without a real value.
 AUTH_SECRET="<the long random string>"
@@ -338,7 +341,9 @@ sudo systemctl restart acu
 | Everyone shares one rate-limit bucket | `TRUST_PROXY` not set. |
 | CORS errors in the console | site origin missing from `CORS_ORIGINS`. |
 | Admin login 500s | schema not pushed — `npx prisma db push` in `server/`. |
-| Database unreachable intermittently | Neon suspends idle endpoints; retry, or use Postgres on the VPS. |
+| `Access denied for user '...'@'::1'` | `DATABASE_URL` uses `localhost`; use `127.0.0.1`. |
+| `Unknown argument 'mode'` | A `mode: "insensitive"` survived; invalid on the MySQL client. |
+| Database unreachable intermittently | Neon suspends idle endpoints; retry, or use MySQL on the host. |
 
 ---
 

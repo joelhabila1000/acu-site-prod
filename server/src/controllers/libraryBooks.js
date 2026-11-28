@@ -99,11 +99,11 @@ async function list(req, res) {
   }
   if (q) {
     where.OR = [
-      { title: { contains: q, mode: "insensitive" } },
-      { authors: { contains: q, mode: "insensitive" } },
-      { isbn: { contains: q, mode: "insensitive" } },
-      { subject: { contains: q, mode: "insensitive" } },
-      { description: { contains: q, mode: "insensitive" } },
+      { title: { contains: q } },
+      { authors: { contains: q } },
+      { isbn: { contains: q } },
+      { subject: { contains: q } },
+      { description: { contains: q } },
     ];
   }
   const items = await prisma.libraryBook.findMany({

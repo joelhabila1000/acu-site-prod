@@ -203,10 +203,12 @@ async function track(req, res) {
       .status(400)
       .json({ error: "Reference number and matriculation number are required" });
 
+  // MySQL's default collation is already case-insensitive, so the comparisons
+  // below need no `mode` option (the MySQL client does not accept one).
   const row = await prisma.transcriptApplication.findFirst({
     where: {
-      reference: { equals: reference, mode: "insensitive" },
-      matricNumber: { equals: matricNumber, mode: "insensitive" },
+      reference: { equals: reference },
+      matricNumber: { equals: matricNumber },
     },
   });
   if (!row)
@@ -219,10 +221,10 @@ async function list(req, res) {
   const where = q
     ? {
         OR: [
-          { reference: { contains: q, mode: "insensitive" } },
-          { fullName: { contains: q, mode: "insensitive" } },
-          { matricNumber: { contains: q, mode: "insensitive" } },
-          { email: { contains: q, mode: "insensitive" } },
+          { reference: { contains: q } },
+          { fullName: { contains: q } },
+          { matricNumber: { contains: q } },
+          { email: { contains: q } },
         ],
       }
     : {};
