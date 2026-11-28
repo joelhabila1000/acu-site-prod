@@ -76,6 +76,19 @@ app.use(express.json({ limit: "8mb" }));
 // persistent folder on the host; locally it falls back to <repo>/uploads.
 const uploadsDir =
   process.env.UPLOAD_DIR || path.join(__dirname, "..", "..", "uploads");
+
+// The fallback sits inside the deployed code. Managed hosts replace that code
+// on every deploy — Hostinger's Node hosting repoints hbuilds/current at a
+// fresh version folder and deletes the old one — so uploads written there are
+// lost on the next push. Say so once at startup rather than failing silently.
+if (!process.env.UPLOAD_DIR && process.env.NODE_ENV === "production") {
+  console.warn(
+    `UPLOAD_DIR is not set, so uploads are written to ${uploadsDir}. If that ` +
+      "folder is inside the deployed code, every upload is lost on the next " +
+      "deployment. Set UPLOAD_DIR to a persistent folder outside the code.",
+  );
+}
+
 app.use("/uploads", express.static(uploadsDir));
 
 // Recognise an editor on the shared GET routes without requiring a token, so

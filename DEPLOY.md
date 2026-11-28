@@ -18,13 +18,56 @@ The Express app already serves the built SPA and falls back to `index.html`, so
 
 | Product | Can it run this? | What to do |
 | --- | --- | --- |
-| **VPS** (KVM, root SSH) | **Yes — recommended** | Follow this guide end to end. |
-| **Cloud / Business shared hosting** | Usually **no** | hPanel has no reliable long-running Node process. Put the API on the VPS (or another Node host) and point the domain there. |
-| **Plain web hosting (PHP/cPanel)** | **No** | Same as above: this app needs a persistent Node process. |
+| **Business web / Cloud hosting** (Node.js app) | **Yes** | hPanel → **Web Apps** → Node.js. Deploy from the GitHub repo; see §0b. |
+| **VPS** (KVM, root SSH) | **Yes** | Follow this guide end to end — gives you full control of `UPLOAD_DIR`. |
+| **Plain web hosting (PHP only)** | **No** | This app needs a Node process. Move to Business/Cloud or a VPS. |
 
-Check in hPanel: if you have SSH and root (or `sudo`), it is a VPS.
+On a VPS: check for SSH and root (`sudo`). Everything in §1–§9 assumes an Ubuntu
+VPS.
 
-Everything below assumes an Ubuntu 22.04/24.04 VPS with SSH access.
+---
+
+## 0b. Managed Node hosting (Business / Cloud) — the important part
+
+Hostinger's Web Apps feature runs this app without you administering a server:
+connect the repo, set the build command and entry file, set env vars, deploy.
+
+**Deploy settings**
+
+| Field | Value |
+| --- | --- |
+| Root directory | `/` (repo root) |
+| Build command | `npm install --include=dev && npm --prefix server install && npm run build` |
+| Output directory | `dist` |
+| Entry file | `server/src/index.js` |
+
+`npm install --include=dev` matters: `vite` is a devDependency, and a build run
+with `NODE_ENV=production` skips it.
+
+**Uploads will be deleted on every deploy unless you act.** This is the one real
+trap. Hostinger builds each deployment into `hbuilds/versions/{build-id}/` and
+then repoints `hbuilds/current` at it, removing the old version. Anything
+written inside the app directory — including the default `<app>/uploads` — is
+gone on the next push. `hbuilds/` and `public_html` are explicitly not editable
+and are overwritten.
+
+So set `UPLOAD_DIR` to a folder **outside** the deployed build, e.g.
+
+```ini
+UPLOAD_DIR="/home/{username}/domains/{domain}/uploads"
+```
+
+Create it first (File Manager or SSH) and add the var in the Web App's
+environment variables. If `UPLOAD_DIR` is unset in production the server now
+warns about this at startup.
+
+Also set `PUBLIC_BASE_URL` to the site origin, and leave
+`BLOB_READ_WRITE_TOKEN` **unset** — with no Blob store, uploads go straight to
+`UPLOAD_DIR`.
+
+> Hostinger's Node processes are stopped after a period without traffic and
+> restarted on the next request. That is fine for this app, but a cold start
+> reconnects to the database — keep the Neon connection string pooled.
 
 ---
 
@@ -286,7 +329,8 @@ sudo systemctl restart acu
 | `AUTH_SECRET is not set` on start | `.env` missing or still the placeholder. |
 | `vite: not found` at build | installed with `NODE_ENV=production`; use `npm install --include=dev`. |
 | 404 on refresh at `/sustainability` | `dist/` missing, so the SPA fallback is not registered — run `npm run build`. |
-| Uploads vanish after a deploy | `UPLOAD_DIR` points inside the repo. |
+| Uploads vanish after a deploy | `UPLOAD_DIR` points inside the repo. On managed Node hosting every deploy replaces the app directory (see §0b). |
+| `UPLOAD_DIR is not set` warning at startup | Production started without `UPLOAD_DIR`; uploads are going into the deployed code and will not survive a redeploy. |
 | Upload fails: "The file store rejected this upload…" | `BLOB_READ_WRITE_TOKEN` is set to a store that is suspended/deleted, and `VERCEL` is set (no disk fallback). Unset the token to use disk. |
 | Upload succeeds but the image 404s | The API host and site host differ — set `PUBLIC_BASE_URL`, or proxy `/uploads` to Node. |
 | An upload POST returns HTML | Apache rewrote `/api/…` to `index.html`; `dist/.htaccess` is stale — rebuild so the `/api` and `/uploads` passthrough rules ship. |
@@ -302,3 +346,25 @@ sudo systemctl restart acu
 
 `vercel.json` and `api/` are only used by the Vercel deployment. They are
 harmless on Hostinger and can be deleted once this deploy is confirmed.
+
+## 12. Moving off Vercel — checklist
+
+The live site still runs on Vercel, where the filesystem is read-only and the
+Blob store is suspended, so uploads there fail by design. On Hostinger they work
+from disk. In order:
+
+1. **Deploy** the app to the Node.js Web App (§0b) and confirm the site loads.
+2. **Set `UPLOAD_DIR`** to a persistent folder outside the app directory, and
+   leave `BLOB_READ_WRITE_TOKEN` unset.
+3. **Copy the existing uploads** into `UPLOAD_DIR` — the local `uploads/` folder
+   (28 files) covers the rows that still have a disk original.
+4. **Repoint the admin links** if any still point at the Vercel host, and set
+   `CORS_ORIGINS` / `PUBLIC_BASE_URL` to the new origin.
+5. **Drop the image mask**: once no page references the blocked Blob host, build
+   with `VITE_DEAD_IMAGE_HOSTS=` (empty) so restored photographs render. See
+   `.env.example`.
+6. **Keep Neon** — `DATABASE_URL` does not change, and Postgres is not available
+   on Hostinger's shared/Cloud plans anyway.
+
+Rows whose images only exist on the suspended Blob store cannot be recovered by
+migrating; those need re-uploading through the admin.
