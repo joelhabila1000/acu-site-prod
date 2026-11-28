@@ -30,5 +30,8 @@
     "multer": "^1.4.5-lts.1",
     "prisma": "^5.4.0",
     "slugify": "^1.6.9"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
   }
 }

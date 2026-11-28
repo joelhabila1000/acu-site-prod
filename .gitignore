@@ -12,6 +12,10 @@ dist
 # would publish staff photos and any uploaded reports to the public repo.
 uploads/
 
+# Applicant documents (certificates, proofs of payment) — personal data. Never
+# committed, and never served statically.
+uploads-private/
+
 # Local build/deploy artifacts (API zip, site zip, database dump). The dump
 # contains password hashes and staff data, so it must never be committed.
 deploy/

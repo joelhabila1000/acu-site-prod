@@ -4,9 +4,10 @@ const {
   applyPublicListFilter,
   isPubliclyVisible,
 } = require("../lib/visibility");
+const { parseTake, parsePage, pageWindow } = require("../lib/pagination");
 
 async function list(req, res) {
-  const { q, status, limit, page = 1, per = 20 } = req.query;
+  const { q, status, limit, page, per } = req.query;
   const where = {};
   applyPublicListFilter(req, where, status, "published");
   if (q)
@@ -15,8 +16,9 @@ async function list(req, res) {
       { excerpt: { contains: q } },
       { content: { contains: q } },
     ];
-  const take = limit ? Number(limit) : Number(per);
-  const skip = limit ? 0 : (Number(page) - 1) * take;
+  // `limit` still means "just the newest N" (no paging); otherwise page/per.
+  const take = parseTake(limit || per);
+  const skip = limit ? 0 : pageWindow(parsePage(page), take).skip;
   const [items, total] = await Promise.all([
     prisma.news.findMany({
       where,

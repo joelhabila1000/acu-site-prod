@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const prisma = require("../lib/prisma");
+const { PRIVATE_REF_PREFIX } = require("../lib/docToken");
 
 // Fees are the university's official schedule, effective 2026/2027. The server
 // owns them so a request cannot pick its own price; keep this in step with
@@ -150,6 +151,25 @@ async function create(req, res) {
   const data = pick(body);
   data.fee = service.fee;
   data.status = "submitted";
+
+  // Supporting documents must be refs this server issued via the upload route,
+  // not arbitrary URLs. Anything else is dropped, so the record can only ever
+  // point into the private store.
+  for (const key of ["certificateUrl", "paymentProofUrl"]) {
+    const value = data[key];
+    if (value === undefined || value === null || value === "") continue;
+    if (typeof value !== "string" || !value.startsWith(PRIVATE_REF_PREFIX)) {
+      return res
+        .status(400)
+        .json({ error: `Invalid ${key}. Please re-upload the document.` });
+    }
+    if (value.includes("..") || value.includes("/") || value.includes("\\")) {
+      return res
+        .status(400)
+        .json({ error: `Invalid ${key}. Please re-upload the document.` });
+    }
+  }
+
   data.history = [
     {
       status: "submitted",

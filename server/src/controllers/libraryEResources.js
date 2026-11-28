@@ -4,6 +4,7 @@ const {
   applyPublicListFilter,
   isPubliclyVisible,
 } = require("../lib/visibility");
+const { parseTake } = require("../lib/pagination");
 
 const OPTIONAL_TEXT = [
   "provider",
@@ -60,7 +61,7 @@ async function list(req, res) {
   const items = await prisma.libraryEResource.findMany({
     where,
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    take: limit ? Number(limit) : undefined,
+    take: limit ? parseTake(limit) : undefined,
   });
   res.json({ data: items, total: items.length });
 }

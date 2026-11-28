@@ -4,6 +4,7 @@ const {
   applyPublicListFilter,
   isPubliclyVisible,
 } = require("../lib/visibility");
+const { parseTake } = require("../lib/pagination");
 
 // Free-text columns that should store null rather than an empty string.
 const OPTIONAL_TEXT = [
@@ -109,7 +110,7 @@ async function list(req, res) {
     where,
     include: { branch: { select: { id: true, name: true, campus: true } } },
     orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
-    take: limit ? Number(limit) : undefined,
+    take: limit ? parseTake(limit) : undefined,
   });
   res.json({ data: items, total: items.length });
 }

@@ -4,6 +4,7 @@ const {
   applyPublicListFilter,
   isPubliclyVisible,
 } = require("../lib/visibility");
+const { parseTake } = require("../lib/pagination");
 
 // Free-text columns that should store null rather than an empty string.
 const OPTIONAL_TEXT = [
@@ -91,7 +92,7 @@ async function list(req, res) {
   const items = await prisma.repositoryItem.findMany({
     where,
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-    take: limit ? Number(limit) : undefined,
+    take: limit ? parseTake(limit) : undefined,
   });
   res.json({ data: items, total: items.length });
 }

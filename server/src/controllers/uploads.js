@@ -2,6 +2,11 @@ const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
 const { handleUpload } = require("@vercel/blob/client");
+const {
+  createDocToken,
+  readDocToken,
+  PRIVATE_REF_PREFIX,
+} = require("../lib/docToken");
 
 const IMAGE_MAX_MB =
   Number(process.env.UPLOAD_MAX_MB) > 0 ? Number(process.env.UPLOAD_MAX_MB) : 10;
@@ -159,6 +164,12 @@ function documentUploadFor(maxMb) {
 const LOCAL_DIR =
   process.env.UPLOAD_DIR || path.join(__dirname, "..", "..", "..", "uploads");
 
+// Applicant documents live outside the statically-served folder. Serving them
+// from `express.static` would make every certificate and payment slip readable
+// by anyone who learned its URL.
+const PRIVATE_DIR =
+  process.env.UPLOAD_PRIVATE_DIR || path.join(LOCAL_DIR, "..", "uploads-private");
+
 function safeName(file) {
   const extension = EXTENSIONS[file.mimetype] || "bin";
   const base =
@@ -270,11 +281,13 @@ function diskIsPersistent() {
   return !process.env.VERCEL;
 }
 
-function writeToDisk(file) {
-  fs.mkdirSync(LOCAL_DIR, { recursive: true });
+// Writes the buffer and returns the stored file name (not a URL — a private
+// document must not get a public-looking path).
+function writeToDisk(file, dir = LOCAL_DIR) {
+  fs.mkdirSync(dir, { recursive: true });
   const name = safeName(file);
-  fs.writeFileSync(path.join(LOCAL_DIR, name), file.buffer);
-  return `/uploads/${name}`;
+  fs.writeFileSync(path.join(dir, name), file.buffer);
+  return name;
 }
 
 // Writes the buffer to Vercel Blob when configured, otherwise to local disk,
@@ -285,7 +298,7 @@ function writeToDisk(file) {
 // rebases it against VITE_API_BASE, so it resolves through the same origin as
 // the rest of the API — the dev proxy locally, the API host when the site is
 // deployed apart — rather than a host baked in at upload time.
-async function storeFile(file) {
+async function storeFile(file, dir) {
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (token) {
     try {
@@ -305,7 +318,79 @@ async function storeFile(file) {
     }
   }
 
-  return writeToDisk(file);
+  return `/uploads/${writeToDisk(file, dir)}`;
+}
+
+// Applicant documents (certificates, proofs of payment) are personal, so they
+// are never written to the public folder and never uploaded to a public blob
+// store. They go to PRIVATE_DIR — outside `express.static` — and are served
+// through an authenticated route instead. Blob is skipped on purpose: it only
+// offers public access here, which is exactly what must not happen.
+function storePrivateFile(file) {
+  return writeToDisk(file, PRIVATE_DIR);
+}
+
+// Hands back two things: a signed, expiring handle the client can fetch now,
+// and a stable `ref` that is what actually gets saved on the application. The
+// token must not be the stored value — it expires, and an application outlives
+// it; the ref never expires and is only resolvable by an editor.
+function putTranscriptDocument(req, res) {
+  if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+  try {
+    const name = storePrivateFile(req.file);
+    res.json({
+      url: `/api/transcript-applications/document/${createDocToken(name)}`,
+      ref: `${PRIVATE_REF_PREFIX}${name}`,
+      name: req.file.originalname,
+      type: req.file.mimetype,
+      size: req.file.size,
+    });
+  } catch (error) {
+    res.status(500).json({ error: storageError(error) });
+  }
+}
+
+// Streams a stored document to an editor, or to an applicant who holds its
+// signed token. Never cached, and never indexed.
+function getDocument(req, res, next) {
+  const name = readDocToken(req.params.token);
+  if (!name) return res.status(404).json({ error: "Not found" });
+
+  const file = path.join(PRIVATE_DIR, name);
+  if (!fs.existsSync(file)) return res.status(404).json({ error: "Not found" });
+
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  // Always download rather than render, so a mislabelled file cannot become a
+  // page on this origin.
+  res.setHeader("Content-Disposition", "attachment");
+  res.sendFile(file, (error) => {
+    if (error) next(error);
+  });
+}
+
+// An editor may look at any applicant's document — by its stable `private:` ref
+// (as stored on the application) or by stored file name. Both resolve to the
+// same private folder; only a name ever reaches the filesystem, so the ref
+// prefix is stripped rather than trusted.
+function getDocumentForEditor(req, res, next) {
+  let name = String(req.params.name || "");
+  if (name.startsWith(PRIVATE_REF_PREFIX)) {
+    name = name.slice(PRIVATE_REF_PREFIX.length);
+  }
+  name = path.basename(name);
+  if (!name || name === "." || name.includes("..")) {
+    return res.status(400).json({ error: "Invalid document name" });
+  }
+  const file = path.join(PRIVATE_DIR, name);
+  if (!fs.existsSync(file)) return res.status(404).json({ error: "Not found" });
+
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Disposition", "attachment");
+  res.sendFile(file, (error) => {
+    if (error) next(error);
+  });
 }
 
 function storageError(error) {
@@ -325,7 +410,7 @@ function storageError(error) {
 async function put(req, res) {
   if (!req.file) return res.status(400).json({ error: "No file uploaded" });
   try {
-    const url = await storeFile(req.file);
+    const url = await storeFile(req.file, LOCAL_DIR);
     res.json({ url });
   } catch (error) {
     res.status(500).json({ error: storageError(error) });
@@ -337,7 +422,7 @@ async function put(req, res) {
 async function putDocument(req, res) {
   if (!req.file) return res.status(400).json({ error: "No file uploaded" });
   try {
-    const url = await storeFile(req.file);
+    const url = await storeFile(req.file, LOCAL_DIR);
     res.json({
       url,
       name: req.file.originalname,
@@ -355,5 +440,8 @@ module.exports = {
   parseDocumentUpload,
   parseTranscriptUpload,
   putDocument,
+  putTranscriptDocument,
+  getDocument,
+  getDocumentForEditor,
   clientUploadToken,
 };

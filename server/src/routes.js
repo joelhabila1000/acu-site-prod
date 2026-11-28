@@ -44,13 +44,37 @@ const transcriptLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+// Uploads are much more expensive than a form post, so they get their own tight
+// budget: 10 files per 15 minutes per IP caps a disk-filling run at ~200 MB
+// instead of the ~1.2 GB the general limiter allowed.
+const transcriptUploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many uploads. Please try again later." },
+});
+
 router.get("/transcript-applications/track", transcriptLimiter, transcript.track);
 router.post("/transcript-applications", transcriptLimiter, transcript.create);
 router.post(
   "/transcript-applications/uploads",
-  transcriptLimiter,
+  transcriptUploadLimiter,
   uploads.parseTranscriptUpload,
-  uploads.putDocument,
+  uploads.putTranscriptDocument,
+);
+// A stored document is reachable only with its signed token (or as an editor),
+// never by guessing a path.
+router.get(
+  "/transcript-applications/document/:token",
+  transcriptLimiter,
+  uploads.getDocument,
+);
+router.get(
+  "/transcript-applications/document-by-name/:name",
+  auth.requireEditor,
+  uploads.getDocumentForEditor,
 );
 router.get("/transcript-applications", auth.requireEditor, transcript.list);
 router.get("/transcript-applications/:id", auth.requireEditor, transcript.get);

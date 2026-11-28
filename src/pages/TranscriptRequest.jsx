@@ -216,7 +216,10 @@ export default function TranscriptRequest() {
         "/api/transcript-applications/uploads",
         file,
       );
-      update(field, stored.url);
+      // Store the stable `private:` ref, never `stored.url` — the URL carries a
+      // signed token that expires, and the application outlives it. The ref is
+      // what the office resolves when reviewing the request.
+      update(field, stored.ref || stored.url);
       setUploads((prev) => ({
         ...prev,
         [field]: { state: "done", name: stored.name || file.name, error: "" },
