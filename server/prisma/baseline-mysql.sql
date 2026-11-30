@@ -353,6 +353,28 @@ CREATE TABLE `Announcement` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
+CREATE TABLE `Webinar` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `title` VARCHAR(512) NOT NULL,
+    `category` VARCHAR(191) NULL,
+    `date` DATETIME(3) NULL,
+    `time` VARCHAR(191) NULL,
+    `duration` VARCHAR(191) NULL,
+    `speaker` VARCHAR(191) NULL,
+    `speakerRole` VARCHAR(191) NULL,
+    `platform` VARCHAR(191) NULL,
+    `summary` LONGTEXT NULL,
+    `registerUrl` VARCHAR(512) NULL,
+    `recordingUrl` VARCHAR(512) NULL,
+    `status` VARCHAR(191) NOT NULL DEFAULT 'upcoming',
+    `sortOrder` INTEGER NOT NULL DEFAULT 0,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
 CREATE TABLE `PostgraduateProgramme` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(191) NOT NULL,

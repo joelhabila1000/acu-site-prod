@@ -31,6 +31,7 @@ import {
 import { NEWS_ITEMS } from "./News.js";
 import { PRINCIPAL_OFFICERS } from "./principalOfficers.js";
 import { INAUGURAL_LECTURES } from "./lectures.js";
+import { WEBINARS } from "./webinars.js";
 import { collectionForType } from "./repository.js";
 import { LIBRARY_FALLBACKS } from "./library.js";
 
@@ -302,6 +303,26 @@ function mapEvent(row) {
   };
 }
 
+// A webinar row from the API. The date is stored as a full timestamp but the
+// page works in plain YYYY-MM-DD, so keep only the day.
+function mapWebinar(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category || "",
+    date: row.date ? String(row.date).slice(0, 10) : "",
+    time: row.time || "",
+    duration: row.duration || "",
+    speaker: row.speaker || "",
+    speakerRole: row.speakerRole || "",
+    platform: row.platform || "",
+    summary: row.summary || "",
+    registerUrl: row.registerUrl || "",
+    recordingUrl: row.recordingUrl || "",
+    status: row.status || "upcoming",
+  };
+}
+
 const DEFAULT_GALLERY = [
   {
     name: "Campus Life",
@@ -375,6 +396,7 @@ const DEFAULT_CONTENT = {
   documents: [],
   staff: [],
   lectures: INAUGURAL_LECTURES.map((lecture) => ({ ...lecture })),
+  webinars: WEBINARS.map((webinar) => ({ ...webinar })),
   announcements: [],
   pgProgrammes: PG_PROGRAMMES.map((programme) => ({ ...programme })),
   publications: [],
@@ -449,6 +471,7 @@ export function ContentProvider({ children }) {
         libraryBranchesR,
         libraryServicesR,
         pagesR,
+        webinarsR,
       ] = await Promise.allSettled([
         apiGet("/api/settings"),
         apiGet("/api/faculties"),
@@ -468,6 +491,7 @@ export function ContentProvider({ children }) {
         apiGet("/api/library/branches?status=active"),
         apiGet("/api/library/services?status=published"),
         apiGet("/api/pages?status=published"),
+        apiGet("/api/webinars"),
       ]);
 
       if (cancelled) return;
@@ -827,6 +851,16 @@ export function ContentProvider({ children }) {
         );
       }
 
+      // Webinars live in the admin, but keep the bundled series as the fallback
+      // when the API is unreachable or nothing has been seeded yet.
+      const webinarRows =
+        webinarsR.status === "fulfilled"
+          ? asArray(webinarsR.value && webinarsR.value.data)
+          : [];
+      if (webinarRows.length) {
+        next.webinars = webinarRows.map(mapWebinar);
+      }
+
       next.ready = true;
       setContent(next);
     }
@@ -911,6 +945,10 @@ export function useGallery() {
 
 export function useLectures() {
   return useContent().lectures;
+}
+
+export function useWebinars() {
+  return useContent().webinars;
 }
 
 export function useAnnouncements() {

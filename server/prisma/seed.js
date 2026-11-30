@@ -6,6 +6,7 @@ const prisma = new PrismaClient();
 const content = require("./seedContent");
 const { EDITOR_ROLES, ROLE_DESCRIPTIONS } = require("../src/lib/roles");
 const { INAUGURAL_LECTURES } = require("./lectures");
+const { WEBINARS } = require("./webinars");
 const { POSTGRADUATE_PROGRAMMES } = require("./programmes");
 const { PUBLICATIONS } = require("./publications");
 const { seedLibrary } = require("./seedLibrary");
@@ -243,6 +244,30 @@ async function seedAnnouncements() {
   });
 }
 
+async function seedWebinars() {
+  const count = await prisma.webinar.count();
+  if (count > 0) return;
+  for (const [index, webinar] of WEBINARS.entries()) {
+    await prisma.webinar.create({
+      data: {
+        title: webinar.title,
+        category: webinar.category || null,
+        date: webinar.date ? new Date(webinar.date) : null,
+        time: webinar.time || null,
+        duration: webinar.duration || null,
+        speaker: webinar.speaker || null,
+        speakerRole: webinar.speakerRole || null,
+        platform: webinar.platform || null,
+        summary: webinar.summary || null,
+        registerUrl: webinar.registerUrl || null,
+        recordingUrl: webinar.recordingUrl || null,
+        status: webinar.status || "upcoming",
+        sortOrder: index,
+      },
+    });
+  }
+}
+
 async function seedPostgraduateProgrammes() {
   const count = await prisma.postgraduateProgramme.count();
   if (count > 0) return;
@@ -293,6 +318,7 @@ async function main() {
   await seedPrincipalOfficers();
   await seedNewsAndEvents(admin.id);
   await seedLectures();
+  await seedWebinars();
   await seedAnnouncements();
   await seedPostgraduateProgrammes();
   await seedPublications();

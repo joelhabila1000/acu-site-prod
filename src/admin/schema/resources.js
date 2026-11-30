@@ -521,6 +521,54 @@ export const RESOURCES = {
     ],
   },
 
+  webinars: {
+    title: "Webinars",
+    singular: "webinar",
+    endpoint: "/api/webinars",
+    columns: [
+      { key: "title", label: "Title" },
+      { key: "category", label: "Category" },
+      { key: "speaker", label: "Speaker" },
+      { key: "status", label: "Status" },
+      { key: "date", label: "Date", format: "date" },
+    ],
+    defaults: { status: "upcoming" },
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true },
+      { name: "category", label: "Category", type: "text" },
+      {
+        name: "date",
+        label: "Date",
+        type: "date",
+        help: "Used to order the sessions and to feature the next one.",
+      },
+      { name: "time", label: "Start time", type: "text", help: "e.g. 10:00 (WAT)" },
+      { name: "duration", label: "Duration", type: "text", help: "e.g. 90 minutes" },
+      { name: "speaker", label: "Speaker", type: "text" },
+      { name: "speakerRole", label: "Speaker role", type: "text" },
+      { name: "platform", label: "Platform", type: "text", help: "e.g. Zoom, Google Meet." },
+      { name: "summary", label: "Summary", type: "textarea", rows: 4 },
+      {
+        name: "registerUrl",
+        label: "Registration link",
+        type: "text",
+        help: "Shown on upcoming sessions.",
+      },
+      {
+        name: "recordingUrl",
+        label: "Recording link",
+        type: "text",
+        help: "Shown on past sessions.",
+      },
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        options: ["upcoming", "past"],
+      },
+    ],
+  },
+
   announcements: {
     title: "Announcements",
     singular: "announcement",
@@ -954,6 +1002,7 @@ export const ADMIN_NAV = [
     label: "Postgraduate Programmes",
   },
   { path: "/admin/lectures", page: "lectures", label: "Inaugural Lectures" },
+  { path: "/admin/webinars", page: "webinars", label: "Webinars" },
   {
     path: "/admin/publications",
     page: "publications",

@@ -311,6 +311,28 @@ model InauguralLecture {
   updatedAt    DateTime  @updatedAt
 }
 
+// Webinar series shown on /webinars. `status` is "upcoming" or "past"; the page
+// splits the list on that value and orders each group by date.
+model Webinar {
+  id           Int       @id @default(autoincrement())
+  title        String    @db.VarChar(512)
+  category     String?
+  date         DateTime?
+  time         String?
+  duration     String?
+  speaker      String?
+  speakerRole  String?
+  platform     String?
+  summary      String?   @db.LongText
+  registerUrl  String?   @db.VarChar(512)
+  recordingUrl String?   @db.VarChar(512)
+  // upcoming | past
+  status       String    @default("upcoming")
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
 model Announcement {
   id Int @id @default(autoincrement())
   title String @db.VarChar(512)

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../components/PageHeader.jsx";
 import Reveal from "../components/Reveal.jsx";
-import { WEBINARS, WEBINAR_CATEGORIES } from "../data/webinars.js";
+import { useWebinars } from "../data/cms.js";
 import "./Webinars.css";
 
 function parseDate(value) {
@@ -120,17 +120,28 @@ function WebinarCard({ webinar }) {
 
 export default function Webinars() {
   const [category, setCategory] = useState("All");
+  const webinars = useWebinars();
 
   const { upcoming, past, next } = useMemo(() => {
-    const sorted = [...WEBINARS].sort(byDateAscending);
+    const sorted = [...webinars].sort(byDateAscending);
     const up = sorted.filter((item) => item.status !== "past");
     const done = sorted
       .filter((item) => item.status === "past")
       .sort((a, b) => byDateAscending(b, a));
     return { upcoming: up, past: done, next: up[0] || null };
-  }, []);
+  }, [webinars]);
 
-  const filters = ["All", ...WEBINAR_CATEGORIES];
+  // Build the filter buttons from whatever categories are actually in use, so a
+  // category added in the admin shows up here without a code change.
+  const filters = useMemo(
+    () => [
+      "All",
+      ...Array.from(
+        new Set(webinars.map((item) => item.category).filter(Boolean)),
+      ),
+    ],
+    [webinars],
+  );
 
   const matches = (item) => category === "All" || item.category === category;
   const shownUpcoming = upcoming.filter(matches);

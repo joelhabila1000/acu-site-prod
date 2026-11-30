@@ -37,6 +37,8 @@ function AdminShell() {
     content = <ResourcePage key="documents" resource={RESOURCES.documents} />;
   else if (page === "lectures")
     content = <ResourcePage key="lectures" resource={RESOURCES.lectures} />;
+  else if (page === "webinars")
+    content = <ResourcePage key="webinars" resource={RESOURCES.webinars} />;
   else if (page === "publications")
     content = (
       <ResourcePage key="publications" resource={RESOURCES.publications} />

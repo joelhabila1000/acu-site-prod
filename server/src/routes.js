@@ -18,6 +18,7 @@ const users = require("./controllers/users");
 const roles = require("./controllers/roles");
 const announcements = require("./controllers/announcements");
 const lectures = require("./controllers/lectures");
+const webinars = require("./controllers/webinars");
 const messages = require("./controllers/messages");
 const programmes = require("./controllers/programmes");
 const publications = require("./controllers/publications");
@@ -159,6 +160,13 @@ router.get("/lectures/:id", lectures.get);
 router.post("/lectures", auth.requireEditor, lectures.create);
 router.put("/lectures/:id", auth.requireEditor, lectures.update);
 router.delete("/lectures/:id", auth.requireEditor, lectures.remove);
+
+// Webinars
+router.get("/webinars", webinars.list);
+router.get("/webinars/:id", webinars.get);
+router.post("/webinars", auth.requireEditor, webinars.create);
+router.put("/webinars/:id", auth.requireEditor, webinars.update);
+router.delete("/webinars/:id", auth.requireEditor, webinars.remove);
 
 // Announcements
 router.get("/announcements", announcements.list);
