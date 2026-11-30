@@ -60,8 +60,13 @@ DATABASE_URL="mysql://USER:PASSWORD@srvXXXX.hstgr.io:3306/DBNAME"
 DATABASE_URL_LEGACY="postgresql://...neon.tech/neondb?sslmode=require"
 ```
 
-> Use the **remote hostname** (`srvXXXX.hstgr.io`) when connecting from your own
-> machine; `127.0.0.1` only works from inside Hostinger.
+> Use the **remote hostname** when connecting from your own machine;
+> `127.0.0.1` only works from inside Hostinger. Take both the hostname and the
+> port from hPanel → Databases → Remote MySQL, not from memory: on the ACU
+> account the working remote address was the server's IPv4 (`82.197.82.51`),
+> and the `srvNNNN.hstgr.io` form did not resolve. The database user is also
+> per-site (`uNNNNNNNNN_name`), and the password is percent-encoded in the URL
+> (`&` → `%26`, `>` → `%3E`).
 
 ---
 

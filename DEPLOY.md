@@ -305,6 +305,21 @@ If the site you are replacing already has an admin account, do **not** run
 `npm run seed` against it. The seed never resets an existing admin's password,
 but it does overwrite every site setting and reload the sample content.
 
+**Before blaming the login form, run the probe.** It is read-only and works
+against any host, including the live one:
+
+```bash
+cd server
+node scripts/probe-login.js https://acu.edu.ng
+# add credentials to also exercise a real sign-in:
+node scripts/probe-login.js https://acu.edu.ng 'your-admin-password'
+```
+
+It checks that `/api/health` and every auth path answer JSON, that an unknown
+`/api` path is a JSON 404 rather than `index.html`, that a wrong password is a
+401 and not a hang, and (with a password) that a real sign-in returns a token
+that a protected route accepts.
+
 ---
 
 ## 9. Deploying updates
@@ -339,6 +354,7 @@ sudo systemctl restart acu
 | An upload POST returns HTML | Apache rewrote `/api/…` to `index.html`; `dist/.htaccess` is stale — rebuild so the `/api` and `/uploads` passthrough rules ship. |
 | Admin login says "The API is not reachable" | `/api` is being answered by the SPA, not Node. Check the probe first: `curl -i https://<host>/api/health` — JSON means the API is in the path; HTML means the Node process is down or `/api` is not proxied to it. |
 | `curl /api/health` returns HTML | Node is not running or not routed. Look at the process log for a startup crash (usually `AUTH_SECRET`/`DATABASE_URL`) and confirm `/api` is forwarded to the Node port. |
+| Sign-in returns "The database is not reachable" | The API is up but its DB is not. The startup log names the cause; the common one is a `DATABASE_URL` whose protocol does not match `provider` in `prisma/schema.prisma` (it is `mysql` — a leftover `postgresql://` Neon URL fails this way). |
 | `.env` values are ignored on startup | The process cwd is not `server/`. `server/src/loadEnv.js` loads `server/.env` and the repo-root `.env` by absolute path, so start the app through `server/src/index.js`. |
 | Large PDFs fail with 413 | nginx `client_max_body_size` below the app's limit. |
 | Everyone shares one rate-limit bucket | `TRUST_PROXY` not set. |
