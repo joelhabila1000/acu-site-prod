@@ -41,12 +41,31 @@ connect the repo, set the build command and entry file, set env vars, deploy.
 | Field | Value |
 | --- | --- |
 | Root directory | `/` (repo root) |
-| Build command | `npm install --include=dev && npm --prefix server install && npm run build` |
+| Build command | `npm run build:hostinger` |
 | Output directory | `dist` |
 | Entry file | `server/src/index.js` |
 
-`npm install --include=dev` matters: `vite` is a devDependency, and a build run
-with `NODE_ENV=production` skips it.
+`npm run build:hostinger` is exactly `npm install --include=dev &&
+npm --prefix server install && npm --prefix server run build && vite build`.
+
+Two parts of that matter:
+
+- `--include=dev`: `vite` is a devDependency, and an install run with
+  `NODE_ENV=production` skips it, so the build fails with `vite: not found`.
+- `npm --prefix server run build` runs `server/scripts/generate-client.js`,
+  which generates the Prisma client **and checks the files are really there**.
+  Some npm versions (npm 10+ with install scripts disabled) print
+  "✔ Generated Prisma Client" and still leave a ~2 KB un-initialised stub.
+  The server then crashes on its first database import — before it binds a
+  port — and the web server answers `/api` with its own 404 page, which the
+  browser reports as "the API is unreachable". The build now fails loudly
+  instead of deploying that.
+
+> **The site must run as a Node.js Web App, not a static website.** If the
+> panel was set up as a static site, it serves `dist/` over Apache and
+> `/api/*` is a 404 — no code change can fix that, because nothing is
+> listening for it. The tell: `/api/health` returns Hostinger's 404 page
+> while `/` returns your React app.
 
 **Uploads will be deleted on every deploy unless you act.** This is the one real
 trap. Hostinger builds each deployment into `hbuilds/versions/{build-id}/` and
@@ -354,6 +373,8 @@ sudo systemctl restart acu
 | An upload POST returns HTML | Apache rewrote `/api/…` to `index.html`; `dist/.htaccess` is stale — rebuild so the `/api` and `/uploads` passthrough rules ship. |
 | Admin login says "The API is not reachable" | `/api` is being answered by the SPA, not Node. Check the probe first: `curl -i https://<host>/api/health` — JSON means the API is in the path; HTML means the Node process is down or `/api` is not proxied to it. |
 | `curl /api/health` returns HTML | Node is not running or not routed. Look at the process log for a startup crash (usually `AUTH_SECRET`/`DATABASE_URL`) and confirm `/api` is forwarded to the Node port. |
+| `/` loads but every `/api/*` is a 404 | The project is deployed as a **static website**, not a Node.js Web App — Apache is serving `dist/` and nothing answers `/api`. Recreate the app as Node with entry `server/src/index.js`. |
+| Log says `@prisma/client did not initialize yet` | The install skipped Prisma's postinstall, leaving a stub client. `npm run build` now regenerates and verifies it; if you see this, the build step was skipped — use the deploy build command from §0b. |
 | Sign-in returns "The database is not reachable" | The API is up but its DB is not. The startup log names the cause; the common one is a `DATABASE_URL` whose protocol does not match `provider` in `prisma/schema.prisma` (it is `mysql` — a leftover `postgresql://` Neon URL fails this way). |
 | `.env` values are ignored on startup | The process cwd is not `server/`. `server/src/loadEnv.js` loads `server/.env` and the repo-root `.env` by absolute path, so start the app through `server/src/index.js`. |
 | Large PDFs fail with 413 | nginx `client_max_body_size` below the app's limit. |
