@@ -8,9 +8,9 @@
     "dev": "concurrently -k -n api,site -c magenta,cyan \"npm run dev:api\" \"npm run dev:site\"",
     "dev:api": "npm --prefix server run dev",
     "dev:site": "vite",
-    "build": "vite build",
-    "build:deploy": "npm --prefix server install && npm --prefix server run build && vite build",
-    "build:hostinger": "npm install --include=dev && npm --prefix server install && npm --prefix server run build && vite build",
+    "build": "npm --prefix server install --include=dev && npm --prefix server run build && vite build",
+    "build:site": "vite build",
+    "build:hostinger": "npm install --include=dev && npm run build",
     "start": "node server/src/index.js",
     "lint": "oxlint",
     "preview": "vite preview"
