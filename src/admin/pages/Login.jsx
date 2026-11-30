@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import "../admin.css";
 
@@ -8,9 +8,14 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // A ref, not state: state updates are async, so two fast clicks could both
+  // see busy === false and fire two logins. The guard flips immediately.
+  const submitting = useRef(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
     setError("");
     setBusy(true);
     try {
@@ -18,6 +23,7 @@ export default function Login() {
     } catch (err) {
       setError(err.message || "Could not sign in.");
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }

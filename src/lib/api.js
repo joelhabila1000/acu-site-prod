@@ -1,12 +1,31 @@
 // Thin fetch client for the ACU CMS API.
 // - Local dev: empty base, Vite proxies /api to the local Express server.
-// - Same origin (API on the same Vercel project): empty base.
-// - Split hosting (static site on Hostinger, API on Vercel): set
-//   VITE_API_BASE=https://your-api.vercel.app at build time.
+// - Single-app deploy (Hostinger: Express serves dist/ and the API): empty base,
+//   so every call is same-origin.
+// - Split hosting (static site elsewhere, API on its own host): set
+//   VITE_API_BASE=https://your-api-host at build time.
 
 import { upload as putToBlob } from "@vercel/blob/client";
 
 export const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
+
+// No request may hang the UI forever. A stalled sign-in used to sit on
+// "Signing in…" with no way out; a timeout turns that into a real error.
+const REQUEST_TIMEOUT_MS = 20000;
+
+// An upload is not a login: a 100 MB PDF over a slow connection can legitimately
+// take minutes. It still needs a ceiling, just a much higher one — reusing the
+// 20s deadline here would have aborted every large upload.
+const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000;
+
+// Returned when a 200 carries the SPA's index.html instead of JSON. This is the
+// signature of /api being swallowed by the frontend fallback, so the message
+// says what is actually wrong rather than "invalid credentials".
+const HTML_RESPONSE_MESSAGE =
+  "The server answered with a web page instead of data. The API is not " +
+  "reachable at this address, so /api requests are being handled by the " +
+  "website. Check that the Node process is running and that /api is routed " +
+  "to it.";
 
 // Uploaded assets are stored as paths (`/uploads/<file>`), but older rows may
 // carry an absolute URL with the host that happened to serve the upload. Either
@@ -27,29 +46,80 @@ function resolveUploadUrl(value) {
   return value;
 }
 
-async function parse(res) {
-  const text = await res.text();
-  if (!text) return null;
+function looksLikeHtml(text) {
+  if (typeof text !== "string") return false;
+  const head = text.trimStart().slice(0, 200).toLowerCase();
+  return head.startsWith("<!doctype html") || head.startsWith("<html");
+}
+
+// fetch with a deadline. Network failures and aborts both become a message the
+// login screen can show instead of an unhandled rejection.
+async function request(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return resolveUploadUrl(JSON.parse(text));
-  } catch {
-    return text;
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      throw new Error("The server took too long to respond. Please try again.");
+    }
+    throw new Error(
+      "Could not reach the server. Check your connection and try again.",
+    );
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+// Reads a response once and records whether it was real JSON. The old client
+// only tried JSON.parse and silently returned the raw text otherwise, so an
+// HTML page from the SPA was treated as a successful API reply.
+async function readBody(res) {
+  const text = await res.text();
+  if (!text) return { isJson: false, json: null, text: "" };
+  try {
+    return { isJson: true, json: resolveUploadUrl(JSON.parse(text)), text };
+  } catch {
+    return { isJson: false, json: null, text };
+  }
+}
+
+async function handleResponse(res, label) {
+  const body = await readBody(res);
+
+  if (!res.ok) {
+    if (body.isJson && body.json && typeof body.json.error === "string") {
+      throw new Error(body.json.error);
+    }
+    // Apache/Hostinger error pages are HTML too; name the real cause.
+    if (looksLikeHtml(body.text)) throw new Error(HTML_RESPONSE_MESSAGE);
+    throw new Error(`${label} failed (${res.status})`);
+  }
+
+  if (!body.isJson) {
+    // A 200 that is not JSON means something other than the API answered —
+    // almost always index.html from the SPA fallback. Never treat it as data.
+    if (
+      looksLikeHtml(body.text) ||
+      /text\/html/i.test(res.headers.get("content-type") || "")
+    ) {
+      throw new Error(HTML_RESPONSE_MESSAGE);
+    }
+    return body.text || null;
+  }
+
+  return body.json;
 }
 
 export async function apiGet(path, { token } = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await request(`${API_BASE}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!res.ok) {
-    const body = await parse(res);
-    throw new Error((body && body.error) || `Request failed (${res.status})`);
-  }
-  return parse(res);
+  return handleResponse(res, "Request");
 }
 
 export async function apiSend(path, method, body, { token } = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await request(`${API_BASE}${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",
@@ -57,26 +127,22 @@ export async function apiSend(path, method, body, { token } = {}) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) {
-    const payload = await parse(res);
-    throw new Error((payload && payload.error) || `Request failed (${res.status})`);
-  }
-  return parse(res);
+  return handleResponse(res, "Request");
 }
 
 export async function apiUpload(path, file, { token } = {}) {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    body: form,
-  });
-  if (!res.ok) {
-    const payload = await parse(res);
-    throw new Error((payload && payload.error) || `Upload failed (${res.status})`);
-  }
-  return parse(res);
+  const res = await request(
+    `${API_BASE}${path}`,
+    {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: form,
+    },
+    UPLOAD_TIMEOUT_MS,
+  );
+  return handleResponse(res, "Upload");
 }
 
 // Uploads a file straight from the browser to Vercel Blob. The bytes never pass

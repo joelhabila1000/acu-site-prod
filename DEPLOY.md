@@ -337,6 +337,9 @@ sudo systemctl restart acu
 | Upload fails: "The file store rejected this upload…" | `BLOB_READ_WRITE_TOKEN` is set to a store that is suspended/deleted, and `VERCEL` is set (no disk fallback). Unset the token to use disk. |
 | Upload succeeds but the image 404s | The API host and site host differ — set `PUBLIC_BASE_URL`, or proxy `/uploads` to Node. |
 | An upload POST returns HTML | Apache rewrote `/api/…` to `index.html`; `dist/.htaccess` is stale — rebuild so the `/api` and `/uploads` passthrough rules ship. |
+| Admin login says "The API is not reachable" | `/api` is being answered by the SPA, not Node. Check the probe first: `curl -i https://<host>/api/health` — JSON means the API is in the path; HTML means the Node process is down or `/api` is not proxied to it. |
+| `curl /api/health` returns HTML | Node is not running or not routed. Look at the process log for a startup crash (usually `AUTH_SECRET`/`DATABASE_URL`) and confirm `/api` is forwarded to the Node port. |
+| `.env` values are ignored on startup | The process cwd is not `server/`. `server/src/loadEnv.js` loads `server/.env` and the repo-root `.env` by absolute path, so start the app through `server/src/index.js`. |
 | Large PDFs fail with 413 | nginx `client_max_body_size` below the app's limit. |
 | Everyone shares one rate-limit bucket | `TRUST_PROXY` not set. |
 | CORS errors in the console | site origin missing from `CORS_ORIGINS`. |

@@ -1,24 +1,47 @@
 # Apache / Hostinger configuration for the ACU single-page app.
 # Copied into dist/ by Vite at build time.
 
+# ---------------------------------------------------------------------------
+# /api and /uploads belong to the Node process, never to the SPA.
+#
+# This is the rule that was missing when admin login broke: without it, Apache
+# rewrote POST /api/auth/login to /index.html and answered with the React page
+# and a 200, so the browser "successfully" received HTML instead of a session.
+#
+# How /api reaches Node is a platform concern, not something this file can fix:
+#  * Hostinger "Web Apps" (Node): every request is proxied to the Node process
+#    before Apache serves anything, so this file is not consulted for /api.
+#  * Shared hosting with Apache serving dist/: /api must be forwarded to Node
+#    by the panel (mod_proxy / Nginx upstream). ProxyPass is NOT allowed inside
+#    .htaccess — putting it here would 500 the whole site — so it belongs in
+#    the server config, not this file.
+#
+# What this file can and must do is guarantee the SPA catch-all never swallows
+# an API call: the passthrough rule below runs before the catch-all, so an
+# /api request is left alone (and, with no proxy, gets an honest 404) instead of
+# being turned into index.html with a 200.
+# ---------------------------------------------------------------------------
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
 
-  # Let real files and directories (assets, favicon, etc.) load normally
-  RewriteRule ^index\.html$ - [L]
-
-  # The API and uploaded files are never SPA routes. Leave them for the Node
-  # process (reverse-proxied under /api and /uploads); rewriting them to
-  # index.html would answer an upload POST with the HTML page. This sits above
-  # the -f/-d guards so it still applies when the path happens to exist on disk.
+  # Never rewrite an API or upload request to the SPA, even when a matching
+  # file happens to exist on disk. This sits above the -f/-d guards on purpose.
   RewriteRule ^(api|uploads)(/|$) - [L]
 
+  # Let real files and directories (assets, favicon, etc.) load normally
+  RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
 
-  # Everything else is handled by the client-side router
-  RewriteRule . /index.html [L]
+  # Everything else is handled by the client-side router.
+  #
+  # The target is the FILE, not "/index.html". An external-path substitution
+  # makes Apache restart the rule set with index.html as the new URL, and this
+  # rule then runs a second time — the repetition that, with a proxy or
+  # RewriteBase in play, turns an /api call into index.html or a redirect loop.
+  # Rewriting straight to the file ends the pass.
+  RewriteRule . index.html [L]
 </IfModule>
 
 <IfModule mod_deflate.c>

@@ -29,6 +29,17 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (username, password) => {
     const res = await apiSend("/api/auth/login", "POST", { username, password });
+    // The API always answers with { token, user }. Anything else — a bare
+    // string, an HTML page the SPA fallback returned — is not a session, so
+    // fail loudly instead of storing a dead token and pretending to be signed
+    // in. This is a guard, not a bypass: the token still has to come from the
+    // server's password check.
+    if (!res || typeof res.token !== "string" || !res.token) {
+      throw new Error(
+        "The sign-in endpoint did not return a session. The API may be " +
+          "unreachable — please contact the site administrator.",
+      );
+    }
     setSession(res.token, res.user);
     setToken(res.token);
     setUser(res.user);

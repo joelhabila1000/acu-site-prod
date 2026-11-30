@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("./loadEnv");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -91,10 +91,28 @@ if (!process.env.UPLOAD_DIR && process.env.NODE_ENV === "production") {
 
 app.use("/uploads", express.static(uploadsDir));
 
+// Liveness probe, deliberately ahead of the router so it touches no database.
+// A deploy can be checked with `curl -i /api/health`: JSON here means Express is
+// answering /api, HTML means the web server (or SPA fallback) is answering
+// instead and the Node process is not in the path.
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, service: "acu-cms-api" });
+});
+
 // Recognise an editor on the shared GET routes without requiring a token, so
 // the admin (which sends one) can read drafts while the public site cannot.
 app.use("/api", optionalAuth);
 app.use("/api", routes);
+
+// Any /api path that no route matched is a missing endpoint, not a page. Answer
+// it as JSON so a client never receives index.html with a 200 — the old failure
+// mode, where a mistyped or mis-routed API call looked like a successful login.
+// `app.use` (not app.all) so the bare "/api" is caught as well as subpaths.
+app.use("/api", (req, res) => {
+  res
+    .status(404)
+    .json({ error: `No API route for ${req.method} ${req.originalUrl}` });
+});
 
 // Single-app deploys bundle the built SPA next to the API: serve it and fall
 // back to index.html so client-side routes resolve on refresh. Skipped in dev,
@@ -111,6 +129,34 @@ if (fs.existsSync(distDir)) {
 // crashing the process. Prisma's known codes are mapped to sensible statuses so
 // a duplicate unique value is a 409 and a missing row is a 404, not a bare 500.
 app.use((err, req, res, _next) => {
+  // A database that cannot be reached is not an internal bug and it is not the
+  // visitor's fault. Without this branch the sign-in screen showed the useless
+  // "Server error", which is what a wrong DATABASE_URL looked like in
+  // production. Name the cause instead, and log the detail for the operator.
+  const dbUnreachable =
+    err.name === "PrismaClientInitializationError" ||
+    ["P1000", "P1001", "P1002", "P1003", "P1008", "P1010", "P1017"].includes(
+      err.code,
+    );
+
+  if (dbUnreachable) {
+    console.error(
+      "Database unreachable:",
+      String(err.message || err)
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(" "),
+    );
+    return res.status(503).json({
+      error:
+        "The database is not reachable right now, so sign-in is unavailable. " +
+        "Please try again shortly; if it persists, the site administrator " +
+        "needs to check the server's database settings.",
+    });
+  }
+
   const status =
     err.status ||
     err.statusCode ||
