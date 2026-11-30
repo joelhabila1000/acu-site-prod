@@ -18,14 +18,45 @@ const REQUEST_TIMEOUT_MS = 20000;
 // 20s deadline here would have aborted every large upload.
 const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000;
 
-// Returned when a 200 carries the SPA's index.html instead of JSON. This is the
-// signature of /api being swallowed by the frontend fallback, so the message
-// says what is actually wrong rather than "invalid credentials".
-const HTML_RESPONSE_MESSAGE =
-  "The server answered with a web page instead of data. The API is not " +
-  "reachable at this address, so /api requests are being handled by the " +
-  "website. Check that the Node process is running and that /api is routed " +
-  "to it.";
+// Returned when a non-API answer arrives instead of JSON. The status decides
+// which of the two very different faults to name, because "the API is not
+// reachable" is misleading when the real answer was an Apache 404:
+//  * 200 + index.html: the SPA fallback swallowed /api, so no route reaches
+//    Node at all.
+//  * 404 + an error page: /api is not being forwarded to Node (or the process
+//    is down), and the web server is answering in its place.
+function nonJsonMessage(res, text) {
+  const contentType = (res.headers.get("content-type") || "").toLowerCase();
+  const excerpt = String(text || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+  const said = excerpt ? `. Server said: “${excerpt}”` : "";
+
+  if (res.status === 404) {
+    return (
+      "The server has no API at this address (HTTP 404, " +
+      `${contentType || "unknown content type"}). The /api path is not being ` +
+      "forwarded to the Node process — on Hostinger, deploy this project as a " +
+      `Node.js Web App rather than uploading the static dist/ folder${said}.`
+    );
+  }
+
+  if (res.status >= 500) {
+    return (
+      `The server failed while handling the request (HTTP ${res.status}, ` +
+      `${contentType || "unknown content type"})${said}.`
+    );
+  }
+
+  return (
+    "The server answered with a web page instead of data, so /api requests " +
+    `are being handled by the website rather than the API (HTTP ${res.status}, ` +
+    `${contentType || "unknown content type"}). Check that the Node process is ` +
+    `running and that /api is routed to it${said}.`
+  );
+}
 
 // Uploaded assets are stored as paths (`/uploads/<file>`), but older rows may
 // carry an absolute URL with the host that happened to serve the upload. Either
@@ -91,8 +122,9 @@ async function handleResponse(res, label) {
     if (body.isJson && body.json && typeof body.json.error === "string") {
       throw new Error(body.json.error);
     }
-    // Apache/Hostinger error pages are HTML too; name the real cause.
-    if (looksLikeHtml(body.text)) throw new Error(HTML_RESPONSE_MESSAGE);
+    // A page here is the web server answering in place of the API. Name which
+    // fault it is instead of blaming the credentials.
+    if (looksLikeHtml(body.text)) throw new Error(nonJsonMessage(res, body.text));
     throw new Error(`${label} failed (${res.status})`);
   }
 
@@ -103,7 +135,7 @@ async function handleResponse(res, label) {
       looksLikeHtml(body.text) ||
       /text\/html/i.test(res.headers.get("content-type") || "")
     ) {
-      throw new Error(HTML_RESPONSE_MESSAGE);
+      throw new Error(nonJsonMessage(res, body.text));
     }
     return body.text || null;
   }
