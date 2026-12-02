@@ -5,7 +5,7 @@ const helmet = require("helmet");
 const fs = require("fs");
 const path = require("path");
 const routes = require("./routes");
-const { optionalAuth } = require("./controllers/auth");
+const auth = require("./controllers/auth");
 
 const app = express();
 
@@ -99,9 +99,33 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "acu-cms-api" });
 });
 
+
+// Where the built SPA lands. Declared before the routes that read it — an
+// earlier debug endpoint referenced it before this line and threw.
+const distDir = path.join(__dirname, "..", "..", "dist");
+
+// Deployment diagnostics, behind the editor role: it names files, and a public
+// listing of the deploy root tells an attacker which paths are worth trying.
+// Answers whether the built site is actually present next to the API.
+app.get("/api/debug-dist", auth.requireEditor, (_req, res) => {
+  const listing = (dir) => {
+    try {
+      return fs.readdirSync(dir);
+    } catch {
+      return null;
+    }
+  };
+  res.json({
+    distExists: fs.existsSync(distDir),
+    indexExists: fs.existsSync(path.join(distDir, "index.html")),
+    distEntries: listing(distDir),
+    cwd: process.cwd(),
+  });
+});
+
 // Recognise an editor on the shared GET routes without requiring a token, so
 // the admin (which sends one) can read drafts while the public site cannot.
-app.use("/api", optionalAuth);
+app.use("/api", auth.optionalAuth);
 app.use("/api", routes);
 
 // Any /api path that no route matched is a missing endpoint, not a page. Answer
@@ -117,7 +141,6 @@ app.use("/api", (req, res) => {
 // Single-app deploys bundle the built SPA next to the API: serve it and fall
 // back to index.html so client-side routes resolve on refresh. Skipped in dev,
 // where Vite serves the site, and whenever dist/ has not been built.
-const distDir = path.join(__dirname, "..", "..", "dist");
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get(/^\/(?!api(\/|$)|uploads(\/|$)).*/, (req, res) => {
