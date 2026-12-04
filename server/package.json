@@ -37,6 +37,7 @@
     "slugify": "^1.6.9"
   },
   "overrides": {
-    "zod": "^4.6.6"
+    "zod": "^4.6.6",
+    "cross-spawn": "^7.1.2"
   }
 }

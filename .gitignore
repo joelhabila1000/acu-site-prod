@@ -7,6 +7,8 @@ dist
 
 .vercel
 .env*
+.env.test
+.env.hostinger
 
 # Uploaded images and documents are user data, not source. Committing these
 # would publish staff photos and any uploaded reports to the public repo.
