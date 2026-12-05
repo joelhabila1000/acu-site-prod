@@ -84,7 +84,16 @@ const LIMIT = 6;
 
 export default function UpcomingEventsSection() {
   const items = useNewsEvents();
-  const now = Date.now();
+
+  // Compare against the START OF TODAY, not the current clock time.
+  //
+  // Event dates are stored at midnight (00:00), so `time >= Date.now()` marked
+  // an event dated today as already past — it vanished the moment the clock
+  // passed midnight, which is why an event added "for today" never appeared.
+  // Anything dated today now stays visible for the whole day.
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  const cutoffTime = cutoff.getTime();
 
   // Forthcoming events only, soonest first, so the list re-orders and drops rows
   // by itself as the calendar moves. Populated from events added in the admin;
@@ -92,7 +101,7 @@ export default function UpcomingEventsSection() {
   const forthcoming = items
     .filter((item) => item.type === "event")
     .map((item) => ({ item, when: dateParts(item.date) }))
-    .filter((row) => row.when && row.when.time >= now)
+    .filter((row) => row.when && row.when.time >= cutoffTime)
     .sort((a, b) => a.when.time - b.when.time)
     .slice(0, LIMIT);
 
