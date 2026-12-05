@@ -34,14 +34,17 @@ model Role {
   id          Int      @id @default(autoincrement())
   name        String   @unique
   description String?
+  // "Super Admin" bypasses every permission check, and cannot be renamed or
+  // deleted, so the installation can never be locked out of its own admin.
+  isSystem    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   users       User[]
   rolePermissions RolePermission[]
 }
 
-// Reserved: the API currently authorises by role *name* (see src/lib/roles.js),
-// so these permission tables are not yet wired into any request path.
+// One row per admin section a role may use (see src/lib/permissions.js for the
+// catalogue). Absence of a row means "no access to that section".
 model Permission {
   id          Int      @id @default(autoincrement())
   name        String   @unique
@@ -51,10 +54,12 @@ model Permission {
 
 model RolePermission {
   id           Int @id @default(autoincrement())
-  role         Role @relation(fields: [roleId], references: [id])
+  role         Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
   roleId       Int
-  permission   Permission @relation(fields: [permissionId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
   permissionId Int
+
+  @@unique([roleId, permissionId])
 }
 
 model Page {

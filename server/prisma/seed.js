@@ -5,6 +5,7 @@ const slugify = require("slugify");
 const prisma = new PrismaClient();
 const content = require("./seedContent");
 const { EDITOR_ROLES, ROLE_DESCRIPTIONS } = require("../src/lib/roles");
+const { PERMISSIONS, DEFAULT_ROLE_GRANTS } = require("../src/lib/permissions");
 const { INAUGURAL_LECTURES } = require("./lectures");
 const { WEBINARS } = require("./webinars");
 const { POSTGRADUATE_PROGRAMMES } = require("./programmes");
@@ -26,6 +27,43 @@ function initialAdminPassword() {
   return { password, generated: true };
 }
 
+async function seedPermissions() {
+  // The catalogue the API understands. Idempotent, so a deploy can add a
+  // section without touching existing grants.
+  for (const item of PERMISSIONS) {
+    await prisma.permission.upsert({
+      where: { name: item.key },
+      update: { description: item.label },
+      create: { name: item.key, description: item.label },
+    });
+  }
+  return prisma.permission.findMany({ select: { id: true, name: true } });
+}
+
+// Gives each shipped role the access it had before permissions existed, so an
+// upgrade does not silently lock existing staff out. Only runs when the role
+// has no grants yet — a role the owner has since edited is left alone.
+async function seedDefaultGrants() {
+  for (const [roleName, keys] of Object.entries(DEFAULT_ROLE_GRANTS)) {
+    const role = await prisma.role.findUnique({ where: { name: roleName } });
+    if (!role) continue;
+    const existing = await prisma.rolePermission.count({ where: { roleId: role.id } });
+    if (existing > 0) continue;
+    // Scalar ids: Prisma rejects a scalar roleId next to a nested relation.
+    const ids = await prisma.permission.findMany({
+      where: { name: { in: keys } },
+      select: { id: true, name: true },
+    });
+    const byName = new Map(ids.map((row) => [row.name, row.id]));
+    for (const key of keys) {
+      if (!byName.has(key)) continue;
+      await prisma.rolePermission.create({
+        data: { roleId: role.id, permissionId: byName.get(key) },
+      });
+    }
+  }
+}
+
 async function seedRolesAndAdmin() {
   for (const name of EDITOR_ROLES) {
     await prisma.role.upsert({
@@ -34,6 +72,12 @@ async function seedRolesAndAdmin() {
       create: { name, description: ROLE_DESCRIPTIONS[name] || "" },
     });
   }
+  // Super Admin must never be editable or deletable, or the installation could
+  // be locked out of its own admin.
+  await prisma.role.updateMany({
+    where: { name: "Super Admin" },
+    data: { isSystem: true },
+  });
   const superRole = await prisma.role.findUnique({
     where: { name: "Super Admin" },
   });
@@ -313,6 +357,9 @@ async function seedPublications() {
 async function main() {
   console.log("Seeding database...");
   const admin = await seedRolesAndAdmin();
+  // Permissions first: the default grants connect to Permission rows by name.
+  await seedPermissions();
+  await seedDefaultGrants();
   await seedSettings();
   await seedFaculties();
   await seedPrincipalOfficers();

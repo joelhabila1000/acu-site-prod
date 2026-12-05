@@ -4,17 +4,15 @@ import { useAuth } from "../context/AuthContext.jsx";
 import logo from "../../assets/acu-logo-new-1.png";
 import "../admin.css";
 
-// Users & Roles talks to admin-only endpoints, so it is hidden from editors.
-const ADMIN_ROLE = "Super Admin";
-
 export default function Sidebar() {
   const location = useLocation();
-  const { user } = useAuth();
-  const roleName = (user && user.role && user.role.name) || "";
+  const { can } = useAuth();
   const pathname = (location.pathname || "/admin").replace(/\/$/, "") || "/admin";
 
+  // A section is listed only when the signed-in role has been granted it. The
+  // server enforces the same check, so this is presentation, not security.
   const items = ADMIN_NAV.filter(
-    (item) => !item.adminOnly || roleName === ADMIN_ROLE,
+    (item) => !item.permission || can(item.permission),
   );
 
   return (

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { apiGet, apiSend, apiUpload, apiClientUpload } from "../../lib/api.js";
 import { clearSession, getToken, getUser, setSession } from "../lib/auth.js";
 
@@ -62,6 +62,35 @@ export function AuthProvider({ children }) {
     [token, endExpiredSession],
   );
 
+  // The signed-in admin's own grants, fetched once per session. The sidebar and
+  // the Permissions page use this; the server re-checks every request anyway,
+  // so this only decides what to *show*, never what is allowed.
+  const [permissions, setPermissions] = useState([]);
+
+  useEffect(() => {
+    if (!token) {
+      setPermissions([]);
+      return;
+    }
+    let cancelled = false;
+    apiGet("/api/auth/me", { token })
+      .then((me) => {
+        if (!cancelled) setPermissions(Array.isArray(me?.permissions) ? me.permissions : []);
+      })
+      .catch(() => {
+        if (!cancelled) setPermissions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const isSuperAdmin = String(user?.role?.name || "") === "Super Admin";
+  const can = useCallback(
+    (permission) => isSuperAdmin || permissions.includes(permission),
+    [isSuperAdmin, permissions],
+  );
+
   const authGet = useCallback(
     (path) => runAuthed((active) => apiGet(path, { token: active })),
     [runAuthed],
@@ -94,6 +123,9 @@ export function AuthProvider({ children }) {
       user,
       isAuthed: Boolean(token),
       sessionExpired,
+      permissions,
+      isSuperAdmin,
+      can,
       login,
       logout,
       authGet,
@@ -105,6 +137,9 @@ export function AuthProvider({ children }) {
       token,
       user,
       sessionExpired,
+      permissions,
+      isSuperAdmin,
+      can,
       login,
       logout,
       authGet,

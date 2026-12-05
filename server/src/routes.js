@@ -2,6 +2,9 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const router = express.Router();
 const auth = require("./controllers/auth");
+// Section-level guard: requirePermission("news") lets through only a role that
+// has been granted that section (Super Admin always passes).
+const { requirePermission } = auth;
 const transcript = require("./controllers/transcriptApplications");
 const news = require("./controllers/news");
 const events = require("./controllers/events");
@@ -35,6 +38,17 @@ const maintenance = require("./controllers/maintenance");
 
 // Auth
 router.post("/auth/login", auth.loginLimiter, auth.login);
+// The signed-in admin's own identity and grants, so the UI can show only the
+// sections that role may use.
+router.get("/auth/me", auth.requireAuth, (req, res) => {
+  res.json({
+    id: req.user.userId,
+    name: req.user.name,
+    email: req.user.email,
+    role: { id: req.user.roleId, name: req.user.roleName },
+    permissions: [...(req.user.permissions || [])].sort(),
+  });
+});
 
 // Transcript & academic-document requests. Submission, tracking and the two
 // supporting uploads are public, so they are rate limited; everything else is
@@ -74,177 +88,181 @@ router.get(
 );
 router.get(
   "/transcript-applications/document-by-name/:name",
-  auth.requireEditor,
+  requirePermission("documents"),
   uploads.getDocumentForEditor,
 );
-router.get("/transcript-applications", auth.requireEditor, transcript.list);
-router.get("/transcript-applications/:id", auth.requireEditor, transcript.get);
-router.put("/transcript-applications/:id", auth.requireEditor, transcript.update);
+router.get("/transcript-applications", requirePermission("documents"), transcript.list);
+router.get("/transcript-applications/:id", requirePermission("documents"), transcript.get);
+router.put("/transcript-applications/:id", requirePermission("documents"), transcript.update);
 router.delete(
   "/transcript-applications/:id",
-  auth.requireEditor,
+  requirePermission("documents"),
   transcript.remove,
 );
 
 // News
 router.get("/news", news.list);
 router.get("/news/:id", news.get);
-router.post("/news", auth.requireEditor, news.create);
-router.put("/news/:id", auth.requireEditor, news.update);
-router.delete("/news/:id", auth.requireEditor, news.remove);
+router.post("/news", requirePermission("news"), news.create);
+router.put("/news/:id", requirePermission("news"), news.update);
+router.delete("/news/:id", requirePermission("news"), news.remove);
 
 // Events
 router.get("/events", events.list);
 router.get("/events/:id", events.get);
-router.post("/events", auth.requireEditor, events.create);
-router.put("/events/:id", auth.requireEditor, events.update);
-router.delete("/events/:id", auth.requireEditor, events.remove);
+router.post("/events", requirePermission("events"), events.create);
+router.put("/events/:id", requirePermission("events"), events.update);
+router.delete("/events/:id", requirePermission("events"), events.remove);
 
 // Principal Officers
 router.get("/principal-officers", principalOfficers.list);
 router.get("/principal-officers/:id", principalOfficers.get);
-router.post("/principal-officers", auth.requireEditor, principalOfficers.create);
-router.put("/principal-officers/:id", auth.requireEditor, principalOfficers.update);
-router.delete("/principal-officers/:id", auth.requireEditor, principalOfficers.remove);
+router.post("/principal-officers", requirePermission("principal-officers"), principalOfficers.create);
+router.put("/principal-officers/:id", requirePermission("principal-officers"), principalOfficers.update);
+router.delete("/principal-officers/:id", requirePermission("principal-officers"), principalOfficers.remove);
 
 // Faculties
 router.get("/faculties", faculties.list);
 router.get("/faculties/:id", faculties.get);
-router.post("/faculties", auth.requireEditor, faculties.create);
-router.put("/faculties/:id", auth.requireEditor, faculties.update);
-router.delete("/faculties/:id", auth.requireEditor, faculties.remove);
+router.post("/faculties", requirePermission("faculties"), faculties.create);
+router.put("/faculties/:id", requirePermission("faculties"), faculties.update);
+router.delete("/faculties/:id", requirePermission("faculties"), faculties.remove);
 
 // Gallery
 router.get("/gallery", gallery.list);
 router.get("/gallery/:id", gallery.get);
-router.post("/gallery", auth.requireEditor, gallery.create);
-router.put("/gallery/:id", auth.requireEditor, gallery.update);
-router.delete("/gallery/:id", auth.requireEditor, gallery.remove);
+router.post("/gallery", requirePermission("gallery"), gallery.create);
+router.put("/gallery/:id", requirePermission("gallery"), gallery.update);
+router.delete("/gallery/:id", requirePermission("gallery"), gallery.remove);
 
 // Site settings
 router.get("/settings", settings.getAll);
-router.put("/settings/:key", auth.requireEditor, settings.put);
+router.put("/settings/:key", requirePermission("settings"), settings.put);
 
 // Section pages (the informational pages rendered by SectionPage on the site)
 router.get("/pages", pages.list);
 router.get("/pages/:id", pages.get);
-router.post("/pages", auth.requireEditor, pages.create);
-router.put("/pages/:id", auth.requireEditor, pages.update);
-router.delete("/pages/:id", auth.requireEditor, pages.remove);
+router.post("/pages", requirePermission("pages"), pages.create);
+router.put("/pages/:id", requirePermission("pages"), pages.update);
+router.delete("/pages/:id", requirePermission("pages"), pages.remove);
 
 // Staff directory
 router.get("/staff", staff.list);
 router.get("/staff/:id", staff.get);
-router.post("/staff", auth.requireEditor, staff.create);
-router.post("/staff/import", auth.requireEditor, staff.importMany);
-router.put("/staff/:id", auth.requireEditor, staff.update);
-router.delete("/staff/:id", auth.requireEditor, staff.remove);
+router.post("/staff", requirePermission("staff"), staff.create);
+router.post("/staff/import", requirePermission("staff"), staff.importMany);
+router.put("/staff/:id", requirePermission("staff"), staff.update);
+router.delete("/staff/:id", requirePermission("staff"), staff.remove);
 
 // Departments
 router.get("/departments", departments.list);
 router.get("/departments/:id", departments.get);
-router.post("/departments", auth.requireEditor, departments.create);
-router.put("/departments/:id", auth.requireEditor, departments.update);
-router.delete("/departments/:id", auth.requireEditor, departments.remove);
+router.post("/departments", requirePermission("departments"), departments.create);
+router.put("/departments/:id", requirePermission("departments"), departments.update);
+router.delete("/departments/:id", requirePermission("departments"), departments.remove);
 
 // Documents (reports & downloads)
 router.get("/documents", documents.list);
 router.get("/documents/:id", documents.get);
-router.post("/documents", auth.requireEditor, documents.create);
-router.put("/documents/:id", auth.requireEditor, documents.update);
-router.delete("/documents/:id", auth.requireEditor, documents.remove);
+router.post("/documents", requirePermission("documents"), documents.create);
+router.put("/documents/:id", requirePermission("documents"), documents.update);
+router.delete("/documents/:id", requirePermission("documents"), documents.remove);
 
 // Inaugural lectures
 router.get("/lectures", lectures.list);
 router.get("/lectures/:id", lectures.get);
-router.post("/lectures", auth.requireEditor, lectures.create);
-router.put("/lectures/:id", auth.requireEditor, lectures.update);
-router.delete("/lectures/:id", auth.requireEditor, lectures.remove);
+router.post("/lectures", requirePermission("lectures"), lectures.create);
+router.put("/lectures/:id", requirePermission("lectures"), lectures.update);
+router.delete("/lectures/:id", requirePermission("lectures"), lectures.remove);
 
 // Webinars
 router.get("/webinars", webinars.list);
 router.get("/webinars/:id", webinars.get);
-router.post("/webinars", auth.requireEditor, webinars.create);
-router.put("/webinars/:id", auth.requireEditor, webinars.update);
-router.delete("/webinars/:id", auth.requireEditor, webinars.remove);
+router.post("/webinars", requirePermission("webinars"), webinars.create);
+router.put("/webinars/:id", requirePermission("webinars"), webinars.update);
+router.delete("/webinars/:id", requirePermission("webinars"), webinars.remove);
 
 // Announcements
 router.get("/announcements", announcements.list);
 router.get("/announcements/:id", announcements.get);
-router.post("/announcements", auth.requireEditor, announcements.create);
-router.put("/announcements/:id", auth.requireEditor, announcements.update);
-router.delete("/announcements/:id", auth.requireEditor, announcements.remove);
+router.post("/announcements", requirePermission("announcements"), announcements.create);
+router.put("/announcements/:id", requirePermission("announcements"), announcements.update);
+router.delete("/announcements/:id", requirePermission("announcements"), announcements.remove);
 
-// Roles — read-only reference list for the Users form.
-router.get("/roles", auth.requireAdmin, roles.list);
+// Roles — the permission catalogue plus each role's grants. Reading it needs
+// the Users permission; changing roles is Super Admin only.
+router.get("/roles", auth.requirePermission("users"), roles.list);
+router.post("/roles", auth.requireAdmin, roles.create);
+router.put("/roles/:id", auth.requireAdmin, roles.update);
+router.delete("/roles/:id", auth.requireAdmin, roles.remove);
 
 // Enquiries — the public contact and admissions forms post here; reading and
 // triaging them is an editor task.
 router.post("/messages", messages.submitLimiter, messages.create);
-router.get("/messages", auth.requireEditor, messages.list);
-router.get("/messages/:id", auth.requireEditor, messages.get);
-router.put("/messages/:id", auth.requireEditor, messages.update);
-router.delete("/messages/:id", auth.requireEditor, messages.remove);
+router.get("/messages", requirePermission("messages"), messages.list);
+router.get("/messages/:id", requirePermission("messages"), messages.get);
+router.put("/messages/:id", requirePermission("messages"), messages.update);
+router.delete("/messages/:id", requirePermission("messages"), messages.remove);
 
 // Postgraduate programme catalogue (Public site → Postgraduate page).
 router.get("/programmes", programmes.list);
 router.get("/programmes/:id", programmes.get);
-router.post("/programmes", auth.requireEditor, programmes.create);
-router.put("/programmes/:id", auth.requireEditor, programmes.update);
-router.delete("/programmes/:id", auth.requireEditor, programmes.remove);
+router.post("/programmes", requirePermission("postgraduate-programmes"), programmes.create);
+router.put("/programmes/:id", requirePermission("postgraduate-programmes"), programmes.update);
+router.delete("/programmes/:id", requirePermission("postgraduate-programmes"), programmes.remove);
 
 // Research & publications
 router.get("/publications", publications.list);
 router.get("/publications/:id", publications.get);
-router.post("/publications", auth.requireEditor, publications.create);
-router.put("/publications/:id", auth.requireEditor, publications.update);
-router.delete("/publications/:id", auth.requireEditor, publications.remove);
+router.post("/publications", requirePermission("publications"), publications.create);
+router.put("/publications/:id", requirePermission("publications"), publications.update);
+router.delete("/publications/:id", requirePermission("publications"), publications.remove);
 
 // Institutional repository
 router.get("/repository", repository.list);
 router.get("/repository/:id", repository.get);
-router.post("/repository", auth.requireEditor, repository.create);
-router.put("/repository/:id", auth.requireEditor, repository.update);
-router.delete("/repository/:id", auth.requireEditor, repository.remove);
+router.post("/repository", requirePermission("repository"), repository.create);
+router.put("/repository/:id", requirePermission("repository"), repository.update);
+router.delete("/repository/:id", requirePermission("repository"), repository.remove);
 
 // University Library — the catalogue, e-resources, branches and services shown
 // on the library subdomain.
 router.get("/library/books", libraryBooks.list);
 router.get("/library/books/:id", libraryBooks.get);
-router.post("/library/books", auth.requireEditor, libraryBooks.create);
-router.put("/library/books/:id", auth.requireEditor, libraryBooks.update);
-router.delete("/library/books/:id", auth.requireEditor, libraryBooks.remove);
+router.post("/library/books", requirePermission("library-books"), libraryBooks.create);
+router.put("/library/books/:id", requirePermission("library-books"), libraryBooks.update);
+router.delete("/library/books/:id", requirePermission("library-books"), libraryBooks.remove);
 
 router.get("/library/e-resources", libraryEResources.list);
 router.get("/library/e-resources/:id", libraryEResources.get);
-router.post("/library/e-resources", auth.requireEditor, libraryEResources.create);
-router.put("/library/e-resources/:id", auth.requireEditor, libraryEResources.update);
+router.post("/library/e-resources", requirePermission("library-e-resources"), libraryEResources.create);
+router.put("/library/e-resources/:id", requirePermission("library-e-resources"), libraryEResources.update);
 router.delete(
   "/library/e-resources/:id",
-  auth.requireEditor,
+  requirePermission("library-e-resources"),
   libraryEResources.remove,
 );
 
 router.get("/library/branches", libraryBranches.list);
 router.get("/library/branches/:id", libraryBranches.get);
-router.post("/library/branches", auth.requireEditor, libraryBranches.create);
-router.put("/library/branches/:id", auth.requireEditor, libraryBranches.update);
-router.delete("/library/branches/:id", auth.requireEditor, libraryBranches.remove);
+router.post("/library/branches", requirePermission("library-branches"), libraryBranches.create);
+router.put("/library/branches/:id", requirePermission("library-branches"), libraryBranches.update);
+router.delete("/library/branches/:id", requirePermission("library-branches"), libraryBranches.remove);
 
 router.get("/library/services", libraryServices.list);
 router.get("/library/services/:id", libraryServices.get);
-router.post("/library/services", auth.requireEditor, libraryServices.create);
-router.put("/library/services/:id", auth.requireEditor, libraryServices.update);
-router.delete("/library/services/:id", auth.requireEditor, libraryServices.remove);
+router.post("/library/services", requirePermission("library-services"), libraryServices.create);
+router.put("/library/services/:id", requirePermission("library-services"), libraryServices.update);
+router.delete("/library/services/:id", requirePermission("library-services"), libraryServices.remove);
 
 // Uploads
-router.post("/uploads", auth.requireEditor, uploads.parseUpload, uploads.put);
+router.post("/uploads", requirePermission("documents"), uploads.parseUpload, uploads.put);
 // Grants the browser a token to upload straight to Vercel Blob, sidestepping
 // the serverless request-body limit. Falls back to /uploads when unavailable.
-router.post("/uploads/client", auth.requireEditor, uploads.clientUploadToken);
+router.post("/uploads/client", requirePermission("documents"), uploads.clientUploadToken);
 router.post(
   "/uploads/document",
-  auth.requireEditor,
+  requirePermission("documents"),
   uploads.parseDocumentUpload,
   uploads.putDocument,
 );
@@ -302,37 +320,37 @@ router.post(
 );
 
 // Staff — hostels, rooms and beds
-router.get("/hostels/:id", auth.requireEditor, hostel.getHostel);
-router.post("/hostels", auth.requireEditor, hostel.createHostel);
-router.put("/hostels/:id", auth.requireEditor, hostel.updateHostel);
-router.delete("/hostels/:id", auth.requireEditor, hostel.removeHostel);
+router.get("/hostels/:id", requirePermission("staff"), hostel.getHostel);
+router.post("/hostels", requirePermission("staff"), hostel.createHostel);
+router.put("/hostels/:id", requirePermission("staff"), hostel.updateHostel);
+router.delete("/hostels/:id", requirePermission("staff"), hostel.removeHostel);
 
-router.get("/rooms", auth.requireEditor, hostel.listRooms);
-router.post("/rooms", auth.requireEditor, hostel.createRoom);
-router.put("/rooms/:id", auth.requireEditor, hostel.updateRoom);
-router.delete("/rooms/:id", auth.requireEditor, hostel.removeRoom);
+router.get("/rooms", requirePermission("staff"), hostel.listRooms);
+router.post("/rooms", requirePermission("staff"), hostel.createRoom);
+router.put("/rooms/:id", requirePermission("staff"), hostel.updateRoom);
+router.delete("/rooms/:id", requirePermission("staff"), hostel.removeRoom);
 
-router.get("/beds", auth.requireEditor, hostel.listBeds);
-router.post("/beds", auth.requireEditor, hostel.createBed);
-router.put("/beds/:id", auth.requireEditor, hostel.updateBed);
-router.delete("/beds/:id", auth.requireEditor, hostel.removeBed);
+router.get("/beds", requirePermission("staff"), hostel.listBeds);
+router.post("/beds", requirePermission("staff"), hostel.createBed);
+router.put("/beds/:id", requirePermission("staff"), hostel.updateBed);
+router.delete("/beds/:id", requirePermission("staff"), hostel.removeBed);
 
 // Staff — applications, payments, maintenance
-router.get("/hostel-applications", auth.requireEditor, hostelApplications.list);
-router.get("/hostel-applications/:id", auth.requireEditor, hostelApplications.get);
-router.put("/hostel-applications/:id", auth.requireEditor, hostelApplications.update);
+router.get("/hostel-applications", requirePermission("staff"), hostelApplications.list);
+router.get("/hostel-applications/:id", requirePermission("staff"), hostelApplications.get);
+router.put("/hostel-applications/:id", requirePermission("staff"), hostelApplications.update);
 router.delete(
   "/hostel-applications/:id",
-  auth.requireEditor,
+  requirePermission("staff"),
   hostelApplications.remove,
 );
 
-router.get("/hostel-payments", auth.requireEditor, hostelPayments.list);
-router.put("/hostel-payments/:id", auth.requireEditor, hostelPayments.update);
-router.delete("/hostel-payments/:id", auth.requireEditor, hostelPayments.remove);
+router.get("/hostel-payments", requirePermission("staff"), hostelPayments.list);
+router.put("/hostel-payments/:id", requirePermission("staff"), hostelPayments.update);
+router.delete("/hostel-payments/:id", requirePermission("staff"), hostelPayments.remove);
 
-router.get("/maintenance", auth.requireEditor, maintenance.list);
-router.put("/maintenance/:id", auth.requireEditor, maintenance.update);
-router.delete("/maintenance/:id", auth.requireEditor, maintenance.remove);
+router.get("/maintenance", requirePermission("staff"), maintenance.list);
+router.put("/maintenance/:id", requirePermission("staff"), maintenance.update);
+router.delete("/maintenance/:id", requirePermission("staff"), maintenance.remove);
 
 module.exports = router;

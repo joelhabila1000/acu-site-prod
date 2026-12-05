@@ -4,6 +4,7 @@ import Topbar from "./components/Topbar";
 import ResourcePage from "./components/ResourcePage";
 import Dashboard from "./pages/Dashboard";
 import Users from "./pages/Users";
+import Permissions from "./pages/Permissions";
 import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import { RESOURCES } from "./schema/resources.js";
@@ -80,6 +81,7 @@ function AdminShell() {
     content = <Settings initialSection="nav" />;
   else if (page === "settings") content = <Settings />;
   else if (page === "users") content = <Users />;
+  else if (page === "permissions") content = <Permissions />;
 
   return (
     <div className="admin-shell">

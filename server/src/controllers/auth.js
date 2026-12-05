@@ -4,7 +4,8 @@ const jwt = require("jsonwebtoken");
 const rateLimit = require("express-rate-limit");
 
 const SECRET = require("../lib/authSecret");
-const { EDITOR_ROLES, ADMIN_ROLES } = require("../lib/roles");
+const { EDITOR_ROLES, ADMIN_ROLES, SUPER_ADMIN } = require("../lib/roles");
+const { loadPermissions } = require("../lib/permissionStore");
 
 async function login(req, res, next) {
   // Express 4 does not forward rejected promises from async handlers, and an
@@ -99,6 +100,7 @@ async function requireAuth(req, res, next) {
       roleName: user.role ? user.role.name : "",
       name: user.name,
       email: user.email,
+      permissions: await loadPermissions(user.roleId, user.role ? user.role.name : ""),
     };
     return next();
   } catch (error) {
@@ -120,6 +122,22 @@ function requireRole(allowed) {
   }
 
   return [requireAuth, checkRole];
+}
+
+// Requires a specific admin section, e.g. requirePermission("news"). Returns an
+// array like requireRole so the route can never check a permission without
+// first having authenticated the caller.
+function requirePermission(permission) {
+  function checkPermission(req, res, next) {
+    if (req.user.roleName === SUPER_ADMIN) return next();
+    const granted = req.user.permissions;
+    if (granted && granted.has(permission)) return next();
+    return res
+      .status(403)
+      .json({ error: "You do not have permission to do that" });
+  }
+
+  return [requireAuth, checkPermission];
 }
 
 const requireEditor = requireRole(EDITOR_ROLES);
@@ -163,6 +181,7 @@ async function optionalAuth(req, _res, next) {
         roleName: user.role.name,
         name: user.name,
         email: user.email,
+        permissions: await loadPermissions(user.roleId, user.role.name),
       };
     }
   } catch {
@@ -176,6 +195,7 @@ module.exports = {
   requireAuth,
   requireEditor,
   requireAdmin,
+  requirePermission,
   loginLimiter,
   optionalAuth,
 };
