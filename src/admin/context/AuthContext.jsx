@@ -62,33 +62,63 @@ export function AuthProvider({ children }) {
     [token, endExpiredSession],
   );
 
-  // The signed-in admin's own grants, fetched once per session. The sidebar and
-  // the Permissions page use this; the server re-checks every request anyway,
-  // so this only decides what to *show*, never what is allowed.
-  const [permissions, setPermissions] = useState([]);
+  // The signed-in admin's identity and grants, read from the server rather than
+  // trusted from localStorage: a stored `user` can be stale (an older login
+  // payload has no role at all), and the grants must come from the database.
+  //
+  // `me` stays null until the request succeeds. That distinction matters — the
+  // sidebar must not treat "we have not heard back yet" or "the request failed"
+  // as "this role has no permissions", which is what emptied the menu when the
+  // permissions request was blocked.
+  const [me, setMe] = useState(null);
 
   useEffect(() => {
     if (!token) {
-      setPermissions([]);
+      setMe(null);
       return;
     }
     let cancelled = false;
     apiGet("/api/auth/me", { token })
-      .then((me) => {
-        if (!cancelled) setPermissions(Array.isArray(me?.permissions) ? me.permissions : []);
+      .then((data) => {
+        if (!cancelled && data && typeof data === "object") setMe(data);
       })
       .catch(() => {
-        if (!cancelled) setPermissions([]);
+        // Keep whatever we already had. Signing out or hiding navigation on a
+        // transient failure leaves an administrator staring at an empty admin
+        // with no explanation.
+        if (!cancelled) setMe((prev) => prev);
       });
     return () => {
       cancelled = true;
     };
   }, [token]);
 
-  const isSuperAdmin = String(user?.role?.name || "") === "Super Admin";
+  const permissions = useMemo(
+    () => (me && Array.isArray(me.permissions) ? me.permissions : []),
+    [me],
+  );
+
+  // Prefer the server's answer; fall back to the stored user only until it
+  // arrives, so a Super Admin is never locked out by a missing localStorage
+  // field.
+  const roleName =
+    (me && me.role && me.role.name) || (user && user.role && user.role.name) || "";
+  const isSuperAdmin = roleName === "Super Admin";
+
+  // True only when we have positively established the grant set. While `unknown`,
+  // callers should not hide anything they cannot prove is denied.
+  const permissionsKnown = Boolean(me);
+
   const can = useCallback(
-    (permission) => isSuperAdmin || permissions.includes(permission),
-    [isSuperAdmin, permissions],
+    (permission) => {
+      if (isSuperAdmin) return true;
+      // Before the server has answered, hide nothing: showing a section the
+      // server then refuses is a 403 the user can understand, whereas an empty
+      // admin looks broken.
+      if (!permissionsKnown) return true;
+      return permissions.includes(permission);
+    },
+    [isSuperAdmin, permissionsKnown, permissions],
   );
 
   const authGet = useCallback(
@@ -124,6 +154,7 @@ export function AuthProvider({ children }) {
       isAuthed: Boolean(token),
       sessionExpired,
       permissions,
+      permissionsKnown,
       isSuperAdmin,
       can,
       login,
@@ -138,6 +169,7 @@ export function AuthProvider({ children }) {
       user,
       sessionExpired,
       permissions,
+      permissionsKnown,
       isSuperAdmin,
       can,
       login,

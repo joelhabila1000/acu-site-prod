@@ -6,11 +6,13 @@ import "../admin.css";
 
 export default function Sidebar() {
   const location = useLocation();
-  const { can } = useAuth();
+  const { can, permissionsKnown } = useAuth();
   const pathname = (location.pathname || "/admin").replace(/\/$/, "") || "/admin";
 
-  // A section is listed only when the signed-in role has been granted it. The
-  // server enforces the same check, so this is presentation, not security.
+  // A section is listed only when the signed-in role has been granted it. While
+  // the grant set is still unknown (the request has not answered, or it failed)
+  // `can` returns true for everything, so the menu stays whole instead of
+  // collapsing to nothing. The server enforces the real check either way.
   const items = ADMIN_NAV.filter(
     (item) => !item.permission || can(item.permission),
   );
@@ -35,6 +37,12 @@ export default function Sidebar() {
           </Link>
         ))}
       </nav>
+      {!permissionsKnown && (
+        <p className="small muted" style={{ padding: "10px 12px", lineHeight: 1.4 }}>
+          Showing all sections: your access could not be checked. If a section
+          refuses to open, sign out and back in.
+        </p>
+      )}
     </aside>
   );
 }
