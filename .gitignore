@@ -1,14 +1,43 @@
 node_modules
+# Build output. Committed once (see git log) so a deploy can serve it, but new
+# builds are not tracked automatically.
 dist
-.env
-.env.local
 *.log
 .DS_Store
 
 .vercel
-.env*
+
+# ---------------------------------------------------------------------------
+# Secrets. Nothing in this list may ever be committed.
+#
+# `.env*` covers .env, .env.local, .env.test, .env.hostinger and any future
+# variant, at every level — server/.env included. The named files are listed
+# too so the intent is obvious and a case-insensitive filesystem cannot slip
+# `.ENV` past the glob.
+#
+# If one of these is ever committed, treat the credentials in it as burned:
+# rotate the database password and AUTH_SECRET, then remove the value from
+# history. A gitignore entry alone does not help once it is in a commit.
+# ---------------------------------------------------------------------------
+.env
+.env.local
 .env.test
 .env.hostinger
+.env*
+*.env
+server/.env
+server/.env.local
+server/.env.test
+server/.env.hostinger
+
+# Ad-hoc database/route check output. These capture connection strings and
+# query results, so they are secrets in practice.
+.dbcheck.*
+*.dbcheck.*
+server/.dbcheck.*
+server/.routecheck.*
+.rc*.out
+.rc*.err
 
 # Uploaded images and documents are user data, not source. Committing these
 # would publish staff photos and any uploaded reports to the public repo.
