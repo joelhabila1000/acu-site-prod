@@ -114,6 +114,14 @@ function isUsableImage(url) {
   return !DEAD_IMAGE_HOSTS.some((host) => url.includes(host));
 }
 
+// Same guard for downloadable files (lecture PDFs, documents, e-copies). The
+// store that held them is blocked, so a link to it answers 403 "Your store is
+// blocked" — worse than showing nothing. Returning "" makes the page fall back
+// to its "not published yet" state instead of offering a dead download.
+function liveFileUrl(url) {
+  return isUsableImage(url) ? url : "";
+}
+
 // Photographs are stored as [{ url, caption }]; tolerate a bare string too so
 // older/imported data still renders.
 function mapImages(value) {
@@ -395,7 +403,12 @@ const DEFAULT_CONTENT = {
   gallery: DEFAULT_GALLERY,
   documents: [],
   staff: [],
-  lectures: INAUGURAL_LECTURES.map((lecture) => ({ ...lecture })),
+  lectures: INAUGURAL_LECTURES.map((lecture) => ({
+    ...lecture,
+    // The bundled data predates the store being blocked; mask its links too so
+    // the fallback copy does not offer dead downloads.
+    fileUrl: liveFileUrl(lecture.fileUrl),
+  })),
   webinars: WEBINARS.map((webinar) => ({ ...webinar })),
   announcements: [],
   pgProgrammes: PG_PROGRAMMES.map((programme) => ({ ...programme })),
@@ -579,7 +592,7 @@ export function ContentProvider({ children }) {
           title: row.title,
           description: row.description || "",
           category: row.category || "",
-          url: row.fileUrl,
+          url: liveFileUrl(row.fileUrl),
           fileName: row.fileName || "",
           fileType: row.fileType || "",
           fileSize: row.fileSize || 0,
@@ -633,7 +646,7 @@ export function ContentProvider({ children }) {
           summary: row.summary || "",
           date: row.lectureDate || "",
           venue: row.venue || "",
-          fileUrl: row.fileUrl || "",
+          fileUrl: liveFileUrl(row.fileUrl),
           status: row.status || "published",
         }));
       }
@@ -687,7 +700,7 @@ export function ContentProvider({ children }) {
           url: row.url || "",
           abstract: row.abstract || "",
           faculty: row.faculty || "",
-          fileUrl: row.fileUrl || "",
+          fileUrl: liveFileUrl(row.fileUrl),
           featured: !!row.featured,
         }));
       }
@@ -715,7 +728,7 @@ export function ContentProvider({ children }) {
           publisher: row.publisher || "",
           doi: row.doi || "",
           language: row.language || "",
-          fileUrl: row.fileUrl || "",
+          fileUrl: liveFileUrl(row.fileUrl),
           fileName: row.fileName || "",
           fileType: row.fileType || "",
           fileSize: row.fileSize || 0,
@@ -750,7 +763,7 @@ export function ContentProvider({ children }) {
           availability: row.availability || "available",
           copies: row.copies || 0,
           availableCopies: row.availableCopies || 0,
-          fileUrl: row.fileUrl || "",
+          fileUrl: liveFileUrl(row.fileUrl),
           fileName: row.fileName || "",
           fileType: row.fileType || "",
           fileSize: row.fileSize || 0,

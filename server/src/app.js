@@ -63,12 +63,26 @@ if (process.env.TRUST_PROXY) {
 }
 
 // Comma-separated list of allowed origins (e.g. the Hostinger site URL).
-// When unset, all origins are allowed (convenient for local development).
+//
+// In production an empty list now means "no cross-origin access" rather than
+// "allow everyone": losing the env var should not silently open the API to any
+// website. Locally it still allows all origins, which is what dev needs.
 const corsOrigins = (process.env.CORS_ORIGINS || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
-app.use(cors(corsOrigins.length ? { origin: corsOrigins } : {}));
+if (corsOrigins.length) {
+  app.use(cors({ origin: corsOrigins }));
+} else if (process.env.NODE_ENV === "production") {
+  console.warn(
+    "CORS_ORIGINS is not set: no cross-origin requests will be allowed. " +
+      "Set it to the site origin(s), comma-separated, if the API is called " +
+      "from a different host than it is served from.",
+  );
+  app.use(cors({ origin: false }));
+} else {
+  app.use(cors());
+}
 
 app.use(express.json({ limit: "8mb" }));
 

@@ -187,8 +187,13 @@ export async function apiClientUpload(
   file,
   { token, kind = "image", maxMb } = {},
 ) {
-  const safe = String(file.name || "file").replace(/[^\w.-]+/g, "_");
-  const blob = await putToBlob(`acu/${Date.now()}-${safe}`, file, {
+  // Strip the extension before filtering: the allow-list keeps dots, so
+  // "evil.php.pdf" would otherwise keep a .php segment for the store to act on.
+  const name = String(file.name || "file").replace(/\.[^./\\]*$/, "");
+  const safe = (name.replace(/[^\w-]+/g, "_").slice(0, 80) || "file");
+  const extension = (file.name || "").match(/\.([A-Za-z0-9]+)$/);
+  const blobName = `acu/${Date.now()}-${safe}${extension ? `.${extension[1].toLowerCase()}` : ""}`;
+  const blob = await putToBlob(blobName, file, {
     access: "public",
     contentType: file.type || undefined,
     handleUploadUrl: `${API_BASE}${path}`,
