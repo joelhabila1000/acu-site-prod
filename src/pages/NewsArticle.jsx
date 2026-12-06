@@ -14,6 +14,49 @@ function formatDate(iso) {
   });
 }
 
+// Turns any URL in the story text (Zoom/Meet links, group chats, external
+// sites) into a real link. Trailing punctuation is kept outside the link so a
+// sentence such as "Join at https://zoom.us/j/123." does not swallow the dot.
+const URL_PATTERN = /https?:\/\/[^\s<>()]+|www\.[^\s<>()]+/gi;
+
+function linkify(text, keyPrefix) {
+  const nodes = [];
+  const pattern = new RegExp(URL_PATTERN);
+  let last = 0;
+  let match = pattern.exec(text);
+
+  while (match) {
+    let url = match[0];
+    let trailing = "";
+    while (/[.,;:!?'"”’)\]]$/.test(url) && url.length) {
+      trailing = url.slice(-1) + trailing;
+      url = url.slice(0, -1);
+    }
+
+    if (url) {
+      if (match.index > last) nodes.push(text.slice(last, match.index));
+      const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+      nodes.push(
+        <a
+          key={`${keyPrefix}-${match.index}`}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {url}
+        </a>,
+      );
+      if (trailing) nodes.push(trailing);
+    }
+
+    last = match.index + match[0].length;
+    match = pattern.exec(text);
+  }
+
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes.length ? nodes : text;
+}
+
 export default function NewsArticle() {
   const { slug } = useParams();
   const items = useNewsEvents();
@@ -139,7 +182,7 @@ export default function NewsArticle() {
 
         <div className="article-body">
           {paragraphs.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
+            <p key={index}>{linkify(paragraph, `p${index}`)}</p>
           ))}
         </div>
 

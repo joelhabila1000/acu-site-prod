@@ -176,10 +176,23 @@ function stripHtml(html) {
 function htmlToParagraphs(html) {
   if (!html) return "";
   const doc = new DOMParser().parseFromString(html, "text/html");
+
+  // The article renders plain paragraphs and auto-links any URL it finds, so
+  // an <a href> would otherwise lose its address when flattened to text. If the
+  // link text does not already show the URL, append it in brackets.
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = (a.getAttribute("href") || "").trim();
+    const text = (a.textContent || "").trim();
+    if (!href || href.startsWith("#") || text.includes(href)) return;
+    a.appendChild(doc.createTextNode(` (${href})`));
+  });
+
   const paragraphs = [...doc.body.querySelectorAll("p")]
     .map((p) => (p.textContent || "").trim())
     .filter(Boolean);
-  return paragraphs.length ? paragraphs.join("\n\n") : stripHtml(html);
+  return paragraphs.length
+    ? paragraphs.join("\n\n")
+    : (doc.body.textContent || "").trim();
 }
 
 function resolveSlide(slide) {
