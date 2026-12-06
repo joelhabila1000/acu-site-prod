@@ -320,6 +320,7 @@ export const RESOURCES = {
     columns: [
       { key: "title", label: "Title" },
       { key: "name", label: "Name" },
+      { key: "staffId", label: "Staff ID" },
       { key: "position", label: "Position" },
       { key: "staffType", label: "Type" },
       { key: "departmentName", label: "Department" },
@@ -332,6 +333,7 @@ export const RESOURCES = {
       columns: [
         "title",
         "name",
+        "staffId",
         "position",
         "staffType",
         "faculty",
@@ -353,6 +355,7 @@ export const RESOURCES = {
       sample: {
         title: "Prof.",
         name: "Jane Doe",
+        staffId: "ACU/STAFF/0001",
         position: "Professor of Software Engineering",
         staffType: "academic",
         faculty: "Computing",
@@ -383,6 +386,12 @@ export const RESOURCES = {
         ],
       },
       { name: "name", label: "Full name", type: "text", required: true },
+      {
+        name: "staffId",
+        label: "Staff ID number",
+        type: "text",
+        help: "Official staff number as issued by the University, e.g. ACU/STAFF/0001.",
+      },
       { name: "position", label: "Position / title", type: "text" },
       {
         name: "staffType",

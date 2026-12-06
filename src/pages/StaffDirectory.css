@@ -256,6 +256,14 @@
   color: var(--oxblood-600);
 }
 
+.staff-card-id {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-500);
+}
+
 .staff-card-unit {
   margin: 0 0 16px;
   font-size: 0.85rem;

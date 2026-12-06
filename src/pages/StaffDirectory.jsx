@@ -110,6 +110,7 @@ export default function StaffDirectory() {
       if (!q) return true;
       return [
         person.name,
+        person.staffId,
         person.position,
         person.departmentName,
         person.facultyName,
@@ -171,6 +172,9 @@ export default function StaffDirectory() {
             </h3>
             {person.position && (
               <p className="staff-card-position">{person.position}</p>
+            )}
+            {person.staffId && (
+              <p className="staff-card-id">Staff ID: {person.staffId}</p>
             )}
             {(placeOf(person) || person.facultyName) && (
               <p className="staff-card-unit">
@@ -366,6 +370,9 @@ export default function StaffDirectory() {
                 </span>
                 {active.position && (
                   <p className="staff-modal-position">{active.position}</p>
+                )}
+                {active.staffId && (
+                  <p className="staff-modal-unit">Staff ID: {active.staffId}</p>
                 )}
                 <h2 id="staff-modal-title">
                   {active.title ? `${active.title} ` : ""}

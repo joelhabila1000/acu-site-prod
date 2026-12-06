@@ -609,6 +609,7 @@ export function ContentProvider({ children }) {
           slug: row.slug,
           title: row.title || "",
           name: row.name,
+          staffId: row.staffId || "",
           position: row.position || "",
           staffType: row.staffType || "academic",
           image: row.profileImage || "",

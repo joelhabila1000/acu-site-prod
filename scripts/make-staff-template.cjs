@@ -10,6 +10,7 @@ const OUT = path.join(__dirname, "..", "templates");
 const COLUMNS = [
   "title",
   "name",
+  "staffId",
   "position",
   "staffType",
   "faculty",
@@ -33,6 +34,7 @@ const ROWS = [
   {
     title: "Prof.",
     name: "Jane Doe",
+    staffId: "ACU/STAFF/0001",
     position: "Professor of Software Engineering",
     staffType: "academic",
     faculty: "Computing",
@@ -54,6 +56,7 @@ const ROWS = [
   {
     title: "Mr.",
     name: "John Adeyemi",
+    staffId: "ACU/STAFF/0002",
     position: "ICT Support Officer",
     staffType: "non-academic",
     faculty: "",

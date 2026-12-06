@@ -247,6 +247,7 @@ CREATE TABLE `Staff` (
     `slug` VARCHAR(191) NOT NULL,
     `profileImage` VARCHAR(512) NULL,
     `position` VARCHAR(512) NULL,
+    `staffId` VARCHAR(64) NULL,
     `staffType` VARCHAR(191) NOT NULL DEFAULT 'academic',
     `facultyId` INTEGER NULL,
     `departmentId` INTEGER NULL,

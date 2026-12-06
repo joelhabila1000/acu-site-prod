@@ -11,6 +11,7 @@ const WRITABLE = [
   "title",
   "name",
   "position",
+  "staffId",
   "staffType",
   "profileImage",
   "facultyId",
@@ -58,6 +59,7 @@ async function list(req, res) {
   if (q) {
     where.OR = [
       { name: { contains: q } },
+      { staffId: { contains: q } },
       { position: { contains: q } },
       { unit: { contains: q } },
       { biography: { contains: q } },
@@ -142,6 +144,13 @@ const COLUMN_ALIASES = {
   fullname: "name",
   position: "position",
   post: "position",
+  staffid: "staffId",
+  staffidnumber: "staffId",
+  staffidno: "staffId",
+  staffnumber: "staffId",
+  staffno: "staffId",
+  idnumber: "staffId",
+  idno: "staffId",
   stafftype: "staffType",
   type: "staffType",
   faculty: "faculty",
@@ -180,6 +189,7 @@ const COLUMN_ALIASES = {
 const TEXT_FIELDS = [
   "title",
   "position",
+  "staffId",
   "unit",
   "email",
   "phone",

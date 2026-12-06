@@ -239,6 +239,8 @@ model Staff {
   slug String @unique
   profileImage String? @db.VarChar(512)
   position String? @db.VarChar(512)
+  // Official staff number / ID as issued by the University.
+  staffId String? @db.VarChar(64)
   // "academic" (teaching) or "non-academic" (ICT, bursary, bookshop, …)
   staffType String @default("academic")
   facultyId Int?
