@@ -983,6 +983,11 @@ body .admin-shell .btn-primary {
   color: #b3261e;
 }
 
+/* Rows left out of an import because the person already exists. */
+.import-list-duplicate {
+  color: #8a6f13;
+}
+
 @media (max-width: 900px) {
   .settings-layout {
     grid-template-columns: 1fr;

@@ -310,6 +310,8 @@ function mapEvent(row) {
   const photos = mapImages(row.images);
   return {
     id: `event-${row.id}`,
+    // The bare database id, used to request the Zoom signature for this row.
+    eventId: row.id,
     slug: slugify(row.title),
     type: "event",
     title: row.title,
@@ -324,6 +326,14 @@ function mapEvent(row) {
     venue: row.venue || null,
     startTime: row.startTime || "",
     endTime: row.endTime || "",
+    // Live streaming (Zoom SDK / relayed embed). `live` is the server's answer
+    // at load time; the player re-checks the window locally as time passes.
+    eventDate: row.eventDate,
+    zoomMeetingId: row.zoomMeetingId || "",
+    zoomPasscode: row.zoomPasscode || "",
+    zoomJoinUrl: row.zoomJoinUrl || "",
+    liveEmbedUrl: row.liveEmbedUrl || "",
+    liveOverride: row.liveOverride || "auto",
   };
 }
 

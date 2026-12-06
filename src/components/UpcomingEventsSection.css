@@ -86,6 +86,45 @@
   color: var(--white);
 }
 
+/* A live event keeps the gold accent on its left edge and shows a pulsing
+   LIVE chip before the title, so it stands out from the other upcoming rows. */
+.event-row--live {
+  box-shadow: inset 3px 0 0 var(--gold-500);
+}
+
+.event-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #c8202f;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}
+.event-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  animation: eventLivePulse 1.6s ease-in-out infinite;
+}
+@keyframes eventLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
 .event-meta {
   display: flex;
   flex-wrap: wrap;

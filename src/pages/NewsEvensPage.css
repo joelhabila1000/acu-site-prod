@@ -184,6 +184,37 @@
   color: #8a6f13;
 }
 
+/* "Live" chip shown on an event card while its stream is running. */
+.news-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c8202f;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.news-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  animation: newsLivePulse 1.6s ease-in-out infinite;
+}
+@keyframes newsLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
 .news-date {
   font-size: 0.8rem;
   color: #8898aa;

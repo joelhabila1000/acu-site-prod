@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import PageHeader from "../components/PageHeader.jsx";
 import { useNewsEvents } from "../data/cms.js";
+import { useEventLive } from "../lib/useEventLive.js";
 import "./NewsEvensPage.css";
 
 function formatDate(iso) {
@@ -13,6 +14,18 @@ function formatDate(iso) {
     month: "long",
     year: "numeric",
   });
+}
+
+// A small "LIVE" chip on an event card while its live window is open.
+function CardLiveBadge({ event }) {
+  const { live } = useEventLive(event);
+  if (!live) return null;
+  return (
+    <span className="news-live-badge">
+      <span className="news-live-dot" aria-hidden="true" />
+      Live
+    </span>
+  );
 }
 
 export default function NewsEventsPage() {
@@ -119,6 +132,7 @@ export default function NewsEventsPage() {
                       <span className={`news-badge news-badge--${item.type}`}>
                         {item.type === "news" ? "News" : "Event"}
                       </span>
+                      {item.type === "event" && <CardLiveBadge event={item} />}
                       <span className="news-date">{formatDate(item.date)}</span>
                     </div>
                     <h3 className="news-title">{item.title}</h3>

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useNewsEvents } from "../data/cms.js";
+import { useEventLive } from "../lib/useEventLive.js";
 import Reveal from "./Reveal.jsx";
 import "./UpcomingEventsSection.css";
 
@@ -82,6 +83,60 @@ function PinIcon() {
 // How many rows the list shows at most.
 const LIMIT = 6;
 
+// One row. Reads its own live state so a streamed event is flagged (and marked
+// LIVE) without the parent needing to re-render on a timer.
+function EventRow({ item, when, index }) {
+  const { live } = useEventLive(item);
+  const time = timeRange(item);
+  return (
+    <Reveal
+      as="li"
+      className={`event-row${live ? " event-row--live" : ""}`}
+      delay={index * 60}
+    >
+      <Link to={`/news/${item.slug || item.id}`} className="event-row-link">
+        <span className="event-index" aria-hidden="true">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+
+        <span className="event-body">
+          <span className="event-title">
+            {live && (
+              <span className="event-live-badge">
+                <span className="event-live-dot" aria-hidden="true" />
+                Live
+              </span>
+            )}
+            {item.title}
+          </span>
+          <span className="event-meta">
+            <time className="event-meta-item" dateTime={when.iso}>
+              <CalendarIcon />
+              {formatEventDate(item.date)}
+            </time>
+            {time && (
+              <span className="event-meta-item">
+                <ClockIcon />
+                {time}
+              </span>
+            )}
+            {item.venue && (
+              <span className="event-meta-item">
+                <PinIcon />
+                {item.venue}
+              </span>
+            )}
+          </span>
+        </span>
+
+        <span className="event-more" aria-hidden="true">
+          {live ? "Watch →" : "Details →"}
+        </span>
+      </Link>
+    </Reveal>
+  );
+}
+
 export default function UpcomingEventsSection() {
   const items = useNewsEvents();
 
@@ -144,55 +199,14 @@ export default function UpcomingEventsSection() {
           </div>
         ) : (
           <ol className="events-list">
-            {forthcoming.map(({ item, when }, index) => {
-              const time = timeRange(item);
-              return (
-                <Reveal
-                  as="li"
-                  key={item.slug || item.id}
-                  className="event-row"
-                  delay={index * 60}
-                >
-                  <Link
-                    to={`/news/${item.slug || item.id}`}
-                    className="event-row-link"
-                  >
-                    <span className="event-index" aria-hidden="true">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
-                    <span className="event-body">
-                      <span className="event-title">{item.title}</span>
-                      <span className="event-meta">
-                        <time
-                          className="event-meta-item"
-                          dateTime={when.iso}
-                        >
-                          <CalendarIcon />
-                          {formatEventDate(item.date)}
-                        </time>
-                        {time && (
-                          <span className="event-meta-item">
-                            <ClockIcon />
-                            {time}
-                          </span>
-                        )}
-                        {item.venue && (
-                          <span className="event-meta-item">
-                            <PinIcon />
-                            {item.venue}
-                          </span>
-                        )}
-                      </span>
-                    </span>
-
-                    <span className="event-more" aria-hidden="true">
-                      Details →
-                    </span>
-                  </Link>
-                </Reveal>
-              );
-            })}
+            {forthcoming.map(({ item, when }, index) => (
+              <EventRow
+                key={item.slug || item.id}
+                item={item}
+                when={when}
+                index={index}
+              />
+            ))}
           </ol>
         )}
       </div>

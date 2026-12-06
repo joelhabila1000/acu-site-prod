@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useNewsEvents } from "../data/cms.js";
+import LiveEventPanel from "../components/LiveEventPanel.jsx";
+import { useEventLive } from "../lib/useEventLive.js";
 import "./NewsArticle.css";
 
 function formatDate(iso) {
@@ -66,6 +68,14 @@ export default function NewsArticle() {
     () => items.find((entry) => entry.slug === slug),
     [items, slug],
   );
+
+  const live = useEventLive(item && item.type === "event" ? item : null);
+  const livePill = live.live ? (
+    <span className="article-live-badge">
+      <span className="article-live-dot" aria-hidden="true" />
+      Live now
+    </span>
+  ) : null;
 
   // Each article gets its own page title so links shared or indexed show the
   // story rather than the site-wide default.
@@ -137,9 +147,12 @@ export default function NewsArticle() {
         </nav>
 
         <header className="article-header">
-          <span className={`news-badge news-badge--${item.type}`}>
-            {item.type === "news" ? "News" : "Event"}
-          </span>
+          <div className="article-badges">
+            <span className={`news-badge news-badge--${item.type}`}>
+              {item.type === "news" ? "News" : "Event"}
+            </span>
+            {livePill}
+          </div>
           <h1>{item.title}</h1>
           <div className="article-meta">
             <time>{formatDate(item.date)}</time>
@@ -178,6 +191,10 @@ export default function NewsArticle() {
               </button>
             ))}
           </div>
+        )}
+
+        {item.type === "event" && (
+          <LiveEventPanel event={item} />
         )}
 
         <div className="article-body">

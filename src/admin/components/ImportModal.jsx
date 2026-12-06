@@ -70,6 +70,16 @@ function ImportSummary({ result }) {
         </ul>
       )}
 
+      {result.duplicates && result.duplicates.length > 0 && (
+        <ul className="import-list import-list-duplicate">
+          {result.duplicates.slice(0, 50).map((item, index) => (
+            <li key={`duplicate-${item.line}-${index}`}>
+              Row {item.line}: {item.message}
+            </li>
+          ))}
+        </ul>
+      )}
+
       {result.warnings.length > 0 && (
         <ul className="import-list">
           {result.warnings.slice(0, 50).map((item, index) => (

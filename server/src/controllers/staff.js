@@ -272,15 +272,29 @@ async function importMany(req, res) {
   const [faculties, departments, existing] = await Promise.all([
     prisma.faculty.findMany({ select: { id: true, name: true } }),
     prisma.department.findMany({ select: { id: true, name: true } }),
-    prisma.staff.findMany({ select: { slug: true } }),
+    prisma.staff.findMany({ select: { slug: true, name: true, staffId: true } }),
   ]);
 
   const facultyIndex = buildNameIndex(faculties);
   const departmentIndex = buildNameIndex(departments);
   const usedSlugs = new Set(existing.map((row) => row.slug));
 
+  // Identity of a staff member for de-duplication: the official staff number is
+  // the strongest key, with the full name as the fallback for rows that have no
+  // number. These hold everyone already in the database, and grow as rows are
+  // accepted so a file that repeats a person twice also keeps only one.
+  const existingStaffIds = new Set();
+  const existingNames = new Set();
+  for (const row of existing) {
+    const idKey = normalizeKey(row.staffId);
+    if (idKey) existingStaffIds.add(idKey);
+    const nameKey = normalizeName(row.name);
+    if (nameKey) existingNames.add(nameKey);
+  }
+
   const errors = [];
   const warnings = [];
+  const duplicates = [];
   const payloads = [];
 
   for (const { line, record } of records) {
@@ -306,6 +320,22 @@ async function importMany(req, res) {
       String(values.status || "").trim().toLowerCase() === "inactive"
         ? "inactive"
         : "active";
+
+    // Skip anyone already present (by staff ID, else by name) instead of
+    // importing a second copy. Report each one so the operator can see what was
+    // left out rather than wondering why the count is short.
+    const idKey = normalizeKey(data.staffId);
+    const nameKey = normalizeName(name);
+    if (idKey && existingStaffIds.has(idKey)) {
+      duplicates.push({ line, message: `Duplicate staff ID "${data.staffId}" — skipped` });
+      continue;
+    }
+    if (nameKey && existingNames.has(nameKey)) {
+      duplicates.push({ line, message: `Duplicate name "${name}" — skipped` });
+      continue;
+    }
+    if (idKey) existingStaffIds.add(idKey);
+    if (nameKey) existingNames.add(nameKey);
 
     if (values.faculty) {
       const id = lookupName(facultyIndex, values.faculty);
@@ -346,7 +376,10 @@ async function importMany(req, res) {
     total: records.length,
     ready: payloads.length,
     created,
-    skipped: errors.length,
+    // "skipped" counts every row that was not imported: invalid rows plus
+    // duplicates, both listed separately below for clarity.
+    skipped: errors.length + duplicates.length,
+    duplicates,
     warnings,
     errors,
   });

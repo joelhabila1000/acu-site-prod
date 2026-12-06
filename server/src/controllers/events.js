@@ -4,6 +4,7 @@ const {
   isPubliclyVisible,
 } = require("../lib/visibility");
 const { parseTake } = require("../lib/pagination");
+const { eventLiveState, eventHasStream } = require("../lib/liveWindow");
 
 const WRITABLE = [
   "title",
@@ -15,18 +16,44 @@ const WRITABLE = [
   "endTime",
   "venue",
   "status",
+  "zoomMeetingId",
+  "zoomPasscode",
+  "zoomJoinUrl",
+  "liveEmbedUrl",
+  "liveOverride",
 ];
+
+const LIVE_OVERRIDES = ["auto", "on", "off"];
 
 function pick(body) {
   const data = {};
   for (const key of WRITABLE) {
-    if (body[key] !== undefined) data[key] = body[key];
+    if (body[key] !== undefined) {
+      // Empty strings mean "not set" for the optional stream fields, so a
+      // cleared admin input becomes NULL rather than "".
+      data[key] = body[key] === "" ? null : body[key];
+    }
   }
   if (data.eventDate !== undefined) data.eventDate = new Date(data.eventDate);
+  if (data.liveOverride === null) data.liveOverride = "auto";
+  if (data.liveOverride && !LIVE_OVERRIDES.includes(data.liveOverride)) {
+    data.liveOverride = "auto";
+  }
   if (data.status === "published" && !data.eventDate) {
     data.eventDate = new Date();
   }
   return data;
+}
+
+// Adds the computed live window so the site does not have to duplicate the
+// schedule rules (it still re-checks locally for the countdown).
+function withLive(row) {
+  if (!row) return row;
+  return {
+    ...row,
+    hasStream: eventHasStream(row),
+    live: eventLiveState(row),
+  };
 }
 
 async function list(req, res) {
@@ -44,7 +71,7 @@ async function list(req, res) {
     orderBy: { eventDate: "desc" },
     take: limit ? parseTake(limit) : undefined,
   });
-  res.json({ data: items, total: items.length });
+  res.json({ data: items.map(withLive), total: items.length });
 }
 
 async function get(req, res) {
@@ -53,7 +80,7 @@ async function get(req, res) {
   if (!item) return res.status(404).json({ error: "Not found" });
   if (!isPubliclyVisible(req, item, "published"))
     return res.status(404).json({ error: "Not found" });
-  res.json(item);
+  res.json(withLive(item));
 }
 
 async function create(req, res) {
@@ -61,7 +88,7 @@ async function create(req, res) {
   if (!title || !description)
     return res.status(400).json({ error: "Title and description required" });
   const created = await prisma.event.create({ data: pick(req.body) });
-  res.json(created);
+  res.json(withLive(created));
 }
 
 async function update(req, res) {
@@ -70,7 +97,7 @@ async function update(req, res) {
     where: { id },
     data: pick(req.body),
   });
-  res.json(updated);
+  res.json(withLive(updated));
 }
 
 async function remove(req, res) {
