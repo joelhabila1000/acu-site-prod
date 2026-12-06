@@ -74,6 +74,7 @@ const WRITABLE = [
   "content",
   "featuredImage",
   "images",
+  "keywords",
   "category",
   "featured",
   "status",

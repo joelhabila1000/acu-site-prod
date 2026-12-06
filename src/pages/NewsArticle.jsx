@@ -30,8 +30,24 @@ export default function NewsArticle() {
     if (!item) return undefined;
     const previous = document.title;
     document.title = `${item.title} | Ajayi Crowther University`;
+
+    // SEO keywords from the story's hashtags. Removed on unmount so the next
+    // page is not stuck with this article's keywords.
+    const keywords = (item.keywords || []).join(", ");
+    let tag = document.head.querySelector('meta[name="keywords"]');
+    const created = !tag;
+    if (keywords) {
+      if (!tag) {
+        tag = document.createElement("meta");
+        tag.setAttribute("name", "keywords");
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute("content", keywords);
+    }
+
     return () => {
       document.title = previous;
+      if (keywords && tag && created) tag.remove();
     };
   }, [item]);
 
@@ -126,6 +142,16 @@ export default function NewsArticle() {
             <p key={index}>{paragraph}</p>
           ))}
         </div>
+
+        {item.keywords && item.keywords.length > 0 && (
+          <ul className="article-tags" aria-label="Tags">
+            {item.keywords.map((tag) => (
+              <li key={tag} className="article-tag">
+                #{tag}
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="article-actions">
           <Link to="/news" className="btn btn-navy">

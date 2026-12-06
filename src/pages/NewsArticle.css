@@ -119,6 +119,24 @@
   border-top: 1px solid rgba(8, 19, 38, 0.1);
 }
 
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-tag {
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--oxblood-600);
+  background: rgba(122, 32, 44, 0.08);
+  border-radius: 999px;
+}
+
 .article-related h2 {
   color: var(--navy-900);
   margin-bottom: 20px;

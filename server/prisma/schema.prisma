@@ -127,6 +127,8 @@ model News {
   featuredImage String? @db.VarChar(512)
   // Extra photographs for the article: [{ url, caption }]
   images       Json?
+  // SEO hashtags/keywords for the article: ["ACU18thConvocation", …]
+  keywords     Json?
   category     String? @db.VarChar(512)
   authorId     Int
   author       User @relation(fields: [authorId], references: [id])

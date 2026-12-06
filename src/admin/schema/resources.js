@@ -20,13 +20,21 @@ export const RESOURCES = {
       { key: "status", label: "Status" },
       { key: "publishedAt", label: "Published", format: "date" },
     ],
-    defaults: { status: "draft", featured: false, images: [] },
+    defaults: { status: "draft", featured: false, images: [], keywords: [] },
     fields: [
       { name: "title", label: "Title", type: "text", required: true },
       { name: "slug", label: "Slug", type: "text", help: "Leave blank to generate from the title." },
       { name: "category", label: "Category", type: "text" },
       { name: "excerpt", label: "Excerpt", type: "textarea" },
       { name: "content", label: "Content (HTML)", type: "richtext" },
+      {
+        name: "keywords",
+        label: "SEO hashtags / keywords",
+        type: "tags",
+        rows: 4,
+        placeholder: "ACU18thConvocation\nSDG4",
+        help: "One hashtag or keyword per line (with or without the #). Used for the article's meta keywords and shown as hashtags on the story.",
+      },
       { name: "featuredImage", label: "Cover image", type: "image" },
       {
         name: "images",

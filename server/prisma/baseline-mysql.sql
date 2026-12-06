@@ -116,6 +116,7 @@ CREATE TABLE `News` (
     `content` LONGTEXT NOT NULL,
     `featuredImage` VARCHAR(512) NULL,
     `images` JSON NULL,
+    `keywords` JSON NULL,
     `category` VARCHAR(512) NULL,
     `authorId` INTEGER NOT NULL,
     `status` VARCHAR(191) NOT NULL DEFAULT 'draft',

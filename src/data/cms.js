@@ -282,6 +282,9 @@ function mapNews(row) {
       firstImage(photos) ||
       NEWS_IMAGE_FALLBACKS[row.id % NEWS_IMAGE_FALLBACKS.length],
     images: photos,
+    keywords: asArray(row.keywords)
+      .map((tag) => String(tag).trim().replace(/^#+/, ""))
+      .filter(Boolean),
     category: row.category,
     slug: row.slug || slugify(row.title),
     link: null,
