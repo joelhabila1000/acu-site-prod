@@ -1,7 +1,10 @@
 node_modules
-# Build output. Committed once (see git log) so a deploy can serve it, but new
-# builds are not tracked automatically.
-dist
+# Build output is committed so a deploy can serve it, and it must stay in sync:
+# a host serving the committed dist/ runs the index.html that a build wrote, so
+# every asset that index.html references has to be committed with it. Ignoring
+# dist/ once left the live site pointing at an index-*.js that was never pushed,
+# which the server answered with index.html and the browser refused to execute —
+# a blank page. Do NOT ignore dist/; commit the whole build together.
 *.log
 .DS_Store
 
