@@ -35,44 +35,44 @@ export default function Dashboard() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      try {
-        const [
-          news,
-          events,
-          faculties,
-          officers,
-          lectures,
-          announcements,
-          messages,
-          programmes,
-        ] = await Promise.all([
-          authGet("/api/news"),
-          authGet("/api/events"),
-          authGet("/api/faculties"),
-          authGet("/api/principal-officers"),
-          authGet("/api/lectures"),
-          authGet("/api/announcements"),
-          authGet("/api/messages"),
-          authGet("/api/programmes"),
-        ]);
-        if (cancelled) return;
-        const newsItems = (news && news.data) || [];
-        setStats({
-          news: newsItems.length,
-          events: ((events && events.data) || []).length,
-          faculties: ((faculties && faculties.data) || []).length,
-          officers: ((officers && officers.data) || []).length,
-          lectures: ((lectures && lectures.data) || []).length,
-          announcements: ((announcements && announcements.data) || []).length,
-          messages: ((messages && messages.data) || []).length,
-          pgProgrammes: ((programmes && programmes.data) || []).length,
-        });
-        setRecent(newsItems.slice(0, 5));
-      } catch {
-        /* leave zeros */
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      // allSettled, not all: one endpoint failing (a table the deploy has not
+      // migrated yet, a section the role cannot read) must not blank every
+      // figure on the page. Each count falls back to its own result.
+      const results = await Promise.allSettled([
+        authGet("/api/news"),
+        authGet("/api/events"),
+        authGet("/api/faculties"),
+        authGet("/api/principal-officers"),
+        authGet("/api/lectures"),
+        authGet("/api/announcements"),
+        authGet("/api/messages"),
+        authGet("/api/programmes"),
+      ]);
+      if (cancelled) return;
+
+      const countOf = (result) =>
+        result.status === "fulfilled"
+          ? ((result.value && result.value.data) || []).length
+          : 0;
+
+      const newsResult = results[0];
+      const newsItems =
+        newsResult.status === "fulfilled"
+          ? (newsResult.value && newsResult.value.data) || []
+          : [];
+
+      setStats({
+        news: newsItems.length,
+        events: countOf(results[1]),
+        faculties: countOf(results[2]),
+        officers: countOf(results[3]),
+        lectures: countOf(results[4]),
+        announcements: countOf(results[5]),
+        messages: countOf(results[6]),
+        pgProgrammes: countOf(results[7]),
+      });
+      setRecent(newsItems.slice(0, 5));
+      setLoading(false);
     }
     load();
     return () => {
