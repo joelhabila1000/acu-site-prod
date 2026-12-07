@@ -151,20 +151,6 @@ model Event {
   endTime     String?
   venue       String?
   status      String @default("draft")
-  // ----- Live streaming (Zoom Meeting SDK, component view) -----
-  // Meeting number from the Zoom invite. When set (and the server has SDK
-  // credentials) the event page can play the meeting inline while it is live.
-  zoomMeetingId String? @db.VarChar(64)
-  // Meeting passcode. Not a secret — it is the code shared with attendees.
-  zoomPasscode  String? @db.VarChar(64)
-  // The join link, used for the "Join in Zoom" button and on mobile, where the
-  // component-view SDK is not supported.
-  zoomJoinUrl   String? @db.VarChar(512)
-  // Optional fallback player (YouTube Live / Vimeo / HLS embed) for hosts that
-  // relay the Zoom stream instead of using the SDK.
-  liveEmbedUrl  String? @db.VarChar(512)
-  // "auto" — live during eventDate + startTime/endTime; "on"/"off" override.
-  liveOverride  String @default("auto")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

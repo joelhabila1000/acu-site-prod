@@ -17,7 +17,6 @@
     "seed:permissions": "node scripts/seed-permissions.js",
     "seed:pages": "node prisma/seedPages.js",
     "sync:nav": "node prisma/syncNav.js",
-    "sync:live-columns": "node scripts/sync-live-columns.js",
     "db:preflight": "node scripts/preflight-audit.cjs",
     "db:export": "node scripts/export-postgres.js",
     "db:import": "node scripts/import-mysql.js",

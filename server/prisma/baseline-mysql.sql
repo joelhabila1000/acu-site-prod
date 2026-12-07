@@ -141,11 +141,6 @@ CREATE TABLE `Event` (
     `endTime` VARCHAR(191) NULL,
     `venue` VARCHAR(191) NULL,
     `status` VARCHAR(191) NOT NULL DEFAULT 'draft',
-    `zoomMeetingId` VARCHAR(64) NULL,
-    `zoomPasscode` VARCHAR(64) NULL,
-    `zoomJoinUrl` VARCHAR(512) NULL,
-    `liveEmbedUrl` VARCHAR(512) NULL,
-    `liveOverride` VARCHAR(191) NOT NULL DEFAULT 'auto',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 

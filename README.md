@@ -170,42 +170,6 @@ The **Sustainability** page is fully editable from the admin:
 
 Edits are saved to the database and appear on the site immediately.
 
-## Live event streaming (Zoom)
-
-An event can carry a live stream that appears on the site and switches itself on
-at the scheduled time. In the admin under **Events**, set any of:
-
-- **Zoom meeting number** and **Zoom passcode** — from the Zoom invite. With the
-  server's Zoom SDK credentials configured, the event page plays the meeting
-  inline (Zoom Meeting SDK, component view).
-- **Zoom join link** — the `https://zoom.us/j/…` URL. Used for the “Join in
-  Zoom” button and on mobile, where the inline player is not supported. Set at
-  least this to enable more than a plain event.
-- **Fallback player embed URL** — optional YouTube Live / Vimeo / HLS link, if
-  the stream is relayed there instead of embedded with Zoom.
-- **Live status** — `auto` (the default) goes live at the event's date + start
-  time and offline at the end time (all day when no end time is set); `on`
-  forces it live now (e.g. the stream started early); `off` hides the player.
-
-Times are read as University wall-clock time (WAT, UTC+1). While an event is
-live, a pulsing **LIVE** badge appears on its cards and detail page and the
-player mounts automatically; it all turns off by itself when the window ends.
-
-To enable the inline Zoom player, create a **Meeting SDK** app at
-https://marketplace.zoom.us and set in `server/.env`:
-
-```bash
-ZOOM_SDK_CLIENT_ID="your_client_id"
-ZOOM_SDK_CLIENT_SECRET="your_client_secret"
-```
-
-The secret stays on the server — the browser asks
-`/api/events/:id/zoom-signature` for a short-lived JWT. The SDK itself is loaded
-at runtime from Zoom's CDN (it pins React 18 and cannot be bundled with this
-React 19 app); the CSP in `vercel.json` and `server/src/app.js` allows it.
-Without credentials the site still works and event pages fall back to the
-“Join in Zoom” button.
-
 > Careful: `npm run seed` **overwrites every setting** with the values in the
 > seed files, including anything you changed in the admin. Only run it on a
 > fresh database, or when you actually want to reset the content.

@@ -18,34 +18,16 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        imgSrc: ["'self'", "https:", "data:", "blob:"],
+        imgSrc: ["'self'", "https:", "data:"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'", "data:"],
-        // Zoom's Meeting SDK (component view) is loaded at runtime from its CDN
-        // and pulls its WebAssembly/video assets from the same origin, so both
-        // hostnames must be allowed for script, connect, worker and media.
-        // 'wasm-unsafe-eval' is required for the SDK's WebAssembly decoder.
-        scriptSrc: [
-          "'self'",
-          "'wasm-unsafe-eval'",
-          "https://source.zoom.us",
-          "https://*.zoom.us",
-        ],
-        connectSrc: [
-          "'self'",
-          "https:",
-          "blob:",
-          "wss://*.zoom.us",
-          "https://*.zoom.us",
-        ],
-        workerSrc: ["'self'", "blob:", "https://source.zoom.us"],
-        mediaSrc: ["'self'", "blob:", "https://*.zoom.us"],
+        scriptSrc: ["'self'"],
+        connectSrc: ["'self'", "https:"],
         frameSrc: [
           "'self'",
           "https://www.google.com",
           "https://www.youtube.com",
           "https://www.youtube-nocookie.com",
-          "https://player.vimeo.com",
           "https://*.public.blob.vercel-storage.com",
         ],
         objectSrc: ["'none'"],
@@ -62,12 +44,10 @@ app.use(
 );
 
 // helmet ships no Permissions-Policy; send the same one vercel.json uses.
-// camera/microphone are allowed for same-origin so the in-page Zoom Meeting SDK
-// can use them; everything else stays off.
 app.use((req, res, next) => {
   res.setHeader(
     "Permissions-Policy",
-    "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()",
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   );
   next();
 });

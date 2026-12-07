@@ -8,7 +8,6 @@ const { requirePermission } = auth;
 const transcript = require("./controllers/transcriptApplications");
 const news = require("./controllers/news");
 const events = require("./controllers/events");
-const zoom = require("./controllers/zoom");
 const principalOfficers = require("./controllers/principalOfficers");
 const faculties = require("./controllers/faculties");
 const gallery = require("./controllers/gallery");
@@ -110,8 +109,6 @@ router.delete("/news/:id", requirePermission("news"), news.remove);
 
 // Events
 router.get("/events", events.list);
-// Sits before /events/:id so "zoom-signature" is not read as an event id.
-router.get("/events/:id/zoom-signature", zoom.signature);
 router.get("/events/:id", events.get);
 router.post("/events", requirePermission("events"), events.create);
 router.put("/events/:id", requirePermission("events"), events.update);
