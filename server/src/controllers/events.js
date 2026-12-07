@@ -25,6 +25,49 @@ const WRITABLE = [
 
 const LIVE_OVERRIDES = ["auto", "on", "off"];
 
+// The Event columns that predate live streaming. If a deploy lands before its
+// `prisma db push` (or `node scripts/sync-live-columns.js --apply`), the five
+// live columns are absent and a `SELECT *`-style query fails outright — which
+// used to 500 the whole news & events feed. Falling back to these keeps the
+// public site up; stream features are simply unavailable until the column is
+// added. Keep this list to real columns that always exist.
+const BASE_SELECT = {
+  id: true,
+  title: true,
+  description: true,
+  image: true,
+  images: true,
+  eventDate: true,
+  startTime: true,
+  endTime: true,
+  venue: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+};
+
+// Prisma reports a missing column as P2022 ("The column … does not exist").
+function isMissingColumnError(error) {
+  if (!error) return false;
+  if (error.code === "P2022") return true;
+  return /column .* does not exist/i.test(String(error.message || ""));
+}
+
+// Runs a Prisma read, and on a missing-column failure retries with only the
+// base columns so an out-of-date schema cannot break the public pages.
+async function readWithFallback(runFull, runBase) {
+  try {
+    return { rows: await runFull(), degraded: false };
+  } catch (error) {
+    if (!isMissingColumnError(error)) throw error;
+    console.warn(
+      "Event live columns are missing from the database — serving events " +
+        "without stream fields. Run `node scripts/sync-live-columns.js --apply`.",
+    );
+    return { rows: await runBase(), degraded: true };
+  }
+}
+
 function pick(body) {
   const data = {};
   for (const key of WRITABLE) {
@@ -66,38 +109,76 @@ async function list(req, res) {
       { description: { contains: q } },
     ];
   }
-  const items = await prisma.event.findMany({
-    where,
-    orderBy: { eventDate: "desc" },
-    take: limit ? parseTake(limit) : undefined,
-  });
+  const take = limit ? parseTake(limit) : undefined;
+  const { rows: items } = await readWithFallback(
+    () =>
+      prisma.event.findMany({
+        where,
+        orderBy: { eventDate: "desc" },
+        take,
+      }),
+    () =>
+      prisma.event.findMany({
+        where,
+        orderBy: { eventDate: "desc" },
+        take,
+        select: BASE_SELECT,
+      }),
+  );
   res.json({ data: items.map(withLive), total: items.length });
 }
 
 async function get(req, res) {
   const id = Number(req.params.id);
-  const item = await prisma.event.findUnique({ where: { id } });
+  const { rows: item } = await readWithFallback(
+    () => prisma.event.findUnique({ where: { id } }),
+    () => prisma.event.findUnique({ where: { id }, select: BASE_SELECT }),
+  );
   if (!item) return res.status(404).json({ error: "Not found" });
   if (!isPubliclyVisible(req, item, "published"))
     return res.status(404).json({ error: "Not found" });
   res.json(withLive(item));
 }
 
+// A write that touches a live column on an out-of-date schema fails with the
+// same missing-column error the reads recover from. There is no safe partial
+// write here, so explain the fix instead of surfacing a raw Prisma message.
+function explainWriteError(error) {
+  if (isMissingColumnError(error)) {
+    const err = new Error(
+      "The live-streaming columns are missing from the database, so the event " +
+        "cannot be saved. Run `node scripts/sync-live-columns.js --apply` on " +
+        "the server (or `npx prisma db push`), then try again.",
+    );
+    err.status = 503;
+    return err;
+  }
+  return error;
+}
+
 async function create(req, res) {
   const { title, description } = req.body;
   if (!title || !description)
     return res.status(400).json({ error: "Title and description required" });
-  const created = await prisma.event.create({ data: pick(req.body) });
-  res.json(withLive(created));
+  try {
+    const created = await prisma.event.create({ data: pick(req.body) });
+    res.json(withLive(created));
+  } catch (error) {
+    throw explainWriteError(error);
+  }
 }
 
 async function update(req, res) {
   const id = Number(req.params.id);
-  const updated = await prisma.event.update({
-    where: { id },
-    data: pick(req.body),
-  });
-  res.json(withLive(updated));
+  try {
+    const updated = await prisma.event.update({
+      where: { id },
+      data: pick(req.body),
+    });
+    res.json(withLive(updated));
+  } catch (error) {
+    throw explainWriteError(error);
+  }
 }
 
 async function remove(req, res) {

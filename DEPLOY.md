@@ -376,6 +376,7 @@ sudo systemctl restart acu
 | `/` loads but every `/api/*` is a 404 | The project is deployed as a **static website**, not a Node.js Web App — Apache is serving `dist/` and nothing answers `/api`. Recreate the app as Node with entry `server/src/index.js`. |
 | Log says `@prisma/client did not initialize yet` | The install skipped Prisma's postinstall, leaving a stub client. `npm run build` now regenerates and verifies it; if you see this, the build step was skipped — use the deploy build command from §0b. |
 | Sign-in returns "The database is not reachable" | The API is up but its DB is not. The startup log names the cause; the common one is a `DATABASE_URL` whose protocol does not match `provider` in `prisma/schema.prisma` (it is `mysql` — a leftover `postgresql://` Neon URL fails this way). |
+| `The column …Event.zoomMeetingId does not exist` | The deploy shipped code that reads the new Event live columns before `prisma db push` ran. The API now serves events without them so the site stays up; add them with `npm run sync:live-columns -- --apply` in `server/` (or `npx prisma db push`). |
 | `.env` values are ignored on startup | The process cwd is not `server/`. `server/src/loadEnv.js` loads `server/.env` and the repo-root `.env` by absolute path, so start the app through `server/src/index.js`. |
 | Large PDFs fail with 413 | nginx `client_max_body_size` below the app's limit. |
 | Everyone shares one rate-limit bucket | `TRUST_PROXY` not set. |
