@@ -141,14 +141,52 @@ async function get(req, res) {
 }
 
 // A write that touches a live column on an out-of-date schema fails with the
-// same missing-column error the reads recover from. There is no safe partial
-// write here, so explain the fix instead of surfacing a raw Prisma message.
+// same missing-column error the reads recover from.
+const LIVE_FIELDS = [
+  "zoomMeetingId",
+  "zoomPasscode",
+  "zoomJoinUrl",
+  "liveEmbedUrl",
+  "liveOverride",
+];
+
+// Splits a pick() payload into columns that always exist and live-stream ones.
+function splitLive(data) {
+  const base = {};
+  const live = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (LIVE_FIELDS.includes(key)) live[key] = value;
+    else base[key] = value;
+  }
+  return { base, live };
+}
+
+// True only when the payload actually carries streaming settings. The form sends
+// liveOverride:"auto" by default, which is a no-op, so it does not count.
+function hasLiveSettings(live) {
+  return (
+    ["zoomMeetingId", "zoomPasscode", "zoomJoinUrl", "liveEmbedUrl"].some(
+      (key) =>
+        live[key] !== undefined &&
+        live[key] !== null &&
+        String(live[key]).trim() !== "",
+    ) ||
+    (live.liveOverride !== undefined &&
+      live.liveOverride !== null &&
+      live.liveOverride !== "auto")
+  );
+}
+
+// There is no safe partial write for real streaming data, so explain the fix
+// instead of surfacing a raw Prisma message. A plain event (no stream settings)
+// is retried without the live columns by the caller.
 function explainWriteError(error) {
   if (isMissingColumnError(error)) {
     const err = new Error(
-      "The live-streaming columns are missing from the database, so the event " +
-        "cannot be saved. Run `node scripts/sync-live-columns.js --apply` on " +
-        "the server (or `npx prisma db push`), then try again.",
+      "The live-streaming columns are missing from the database, so an event " +
+        "with stream settings cannot be saved. Run " +
+        "`node scripts/sync-live-columns.js --apply` on the server (or " +
+        "`npx prisma db push`), then try again.",
     );
     err.status = 503;
     return err;
@@ -160,23 +198,35 @@ async function create(req, res) {
   const { title, description } = req.body;
   if (!title || !description)
     return res.status(400).json({ error: "Title and description required" });
+  const data = pick(req.body);
+  const { base, live } = splitLive(data);
   try {
-    const created = await prisma.event.create({ data: pick(req.body) });
+    const created = await prisma.event.create({ data });
     res.json(withLive(created));
   } catch (error) {
+    // A plain event on a database without the live columns: save the base
+    // fields so the common case (a normal event, no stream) still works before
+    // the migration is run.
+    if (isMissingColumnError(error) && !hasLiveSettings(live)) {
+      const created = await prisma.event.create({ data: base });
+      return res.json(withLive(created));
+    }
     throw explainWriteError(error);
   }
 }
 
 async function update(req, res) {
   const id = Number(req.params.id);
+  const data = pick(req.body);
+  const { base, live } = splitLive(data);
   try {
-    const updated = await prisma.event.update({
-      where: { id },
-      data: pick(req.body),
-    });
+    const updated = await prisma.event.update({ where: { id }, data });
     res.json(withLive(updated));
   } catch (error) {
+    if (isMissingColumnError(error) && !hasLiveSettings(live)) {
+      const updated = await prisma.event.update({ where: { id }, data: base });
+      return res.json(withLive(updated));
+    }
     throw explainWriteError(error);
   }
 }
