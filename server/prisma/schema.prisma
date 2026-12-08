@@ -677,3 +677,23 @@ model LibraryService {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+// Uploaded files kept inside the database itself.
+//
+// The Vercel Blob store that used to hold uploads is blocked (403 at the store
+// level), and a redeploy wipes any folder inside the deployed code, so neither
+// is a durable home for images, lecture PDFs or reports. MySQL is the one piece
+// of infrastructure that already survives deploys and is backed up, so files are
+// written here and served back through GET /api/files/:name.
+//
+// `data` is a LONGBLOB (Prisma's default for Bytes on MySQL), so a 100 MB
+// lecture proceeding fits — provided the server's max_allowed_packet allows it.
+model StoredFile {
+  id        Int      @id @default(autoincrement())
+  // Stored file name, including extension. Unique so a URL is stable.
+  name      String   @unique @db.VarChar(255)
+  mimeType  String   @db.VarChar(191)
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}

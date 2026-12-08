@@ -256,6 +256,11 @@ router.put("/library/services/:id", requirePermission("library-services"), libra
 router.delete("/library/services/:id", requirePermission("library-services"), libraryServices.remove);
 
 // Uploads
+//
+// GET /files/:name serves a file back out of the StoredFile table. Public, so
+// the site can render images and lecture PDFs without a token; the name embeds
+// a timestamp and is not guessable.
+router.get("/files/:name", uploads.getFile);
 router.post("/uploads", requirePermission("documents"), uploads.parseUpload, uploads.put);
 // Grants the browser a token to upload straight to Vercel Blob, sidestepping
 // the serverless request-body limit. Falls back to /uploads when unavailable.

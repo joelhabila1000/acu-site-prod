@@ -775,3 +775,19 @@ ALTER TABLE `MaintenanceRequest` ADD CONSTRAINT `MaintenanceRequest_bedId_fkey` 
 -- AddForeignKey
 ALTER TABLE `LibraryBook` ADD CONSTRAINT `LibraryBook_branchId_fkey` FOREIGN KEY (`branchId`) REFERENCES `LibraryBranch`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
+-- CreateTable
+-- Uploads live in the database: the Blob store is blocked and a folder inside
+-- the deployed code is wiped by each deploy. `data` is LONGBLOB so a 100 MB
+-- lecture proceeding fits (subject to max_allowed_packet).
+CREATE TABLE `StoredFile` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(255) NOT NULL,
+    `mimeType` VARCHAR(191) NOT NULL,
+    `size` INTEGER NOT NULL,
+    `data` LONGBLOB NOT NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    UNIQUE INDEX `StoredFile_name_key`(`name`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+

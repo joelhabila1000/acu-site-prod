@@ -58,15 +58,21 @@ function nonJsonMessage(res, text) {
   );
 }
 
-// Uploaded assets are stored as paths (`/uploads/<file>`), but older rows may
+// Uploaded assets are stored as paths (`/uploads/<file>` on disk, or
+// `/api/files/<name>` when the bytes live in the database), but older rows may
 // carry an absolute URL with the host that happened to serve the upload. Either
-// way, rebase the `/uploads/` path onto the API origin so it is fetched from
-// the same place as the rest of the API: through the dev proxy locally (empty
-// base) or from the deployed API host when VITE_API_BASE is set.
+// way, rebase the path onto the API origin so it is fetched from the same place
+// as the rest of the API: through the dev proxy locally (empty base) or from the
+// deployed API host when VITE_API_BASE is set.
+const UPLOAD_PATHS = ["/uploads/", "/api/files/"];
+
 function resolveUploadUrl(value) {
   if (typeof value === "string") {
-    const index = value.indexOf("/uploads/");
-    return index === -1 ? value : `${API_BASE}${value.slice(index)}`;
+    for (const prefix of UPLOAD_PATHS) {
+      const index = value.indexOf(prefix);
+      if (index !== -1) return `${API_BASE}${value.slice(index)}`;
+    }
+    return value;
   }
   if (Array.isArray(value)) return value.map(resolveUploadUrl);
   if (value && typeof value === "object") {

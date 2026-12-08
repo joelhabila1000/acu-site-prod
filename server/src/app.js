@@ -88,6 +88,10 @@ app.use(express.json({ limit: "8mb" }));
 
 // Uploads live outside the code so they survive redeploys. Point UPLOAD_DIR at a
 // persistent folder on the host; locally it falls back to <repo>/uploads.
+//
+// This is only the fallback: by default uploads are written into the database
+// (see UPLOAD_STORE in controllers/uploads.js). The folder still serves files
+// stored before that change, and is used when UPLOAD_STORE=disk.
 const uploadsDir =
   process.env.UPLOAD_DIR || path.join(__dirname, "..", "..", "uploads");
 
@@ -95,7 +99,13 @@ const uploadsDir =
 // on every deploy — Hostinger's Node hosting repoints hbuilds/current at a
 // fresh version folder and deletes the old one — so uploads written there are
 // lost on the next push. Say so once at startup rather than failing silently.
-if (!process.env.UPLOAD_DIR && process.env.NODE_ENV === "production") {
+// Only relevant when disk is actually the store.
+const uploadStore = (process.env.UPLOAD_STORE || "mysql").toLowerCase();
+if (
+  uploadStore !== "mysql" &&
+  !process.env.UPLOAD_DIR &&
+  process.env.NODE_ENV === "production"
+) {
   console.warn(
     `UPLOAD_DIR is not set, so uploads are written to ${uploadsDir}. If that ` +
       "folder is inside the deployed code, every upload is lost on the next " +

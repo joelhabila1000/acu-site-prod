@@ -2,11 +2,24 @@ const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
 const { handleUpload } = require("@vercel/blob/client");
+const prisma = require("../lib/prisma");
 const {
   createDocToken,
   readDocToken,
   PRIVATE_REF_PREFIX,
 } = require("../lib/docToken");
+
+// Where uploads actually go.
+//
+// 1. MySQL (default). The Blob store is blocked and a folder inside the
+//    deployed code is wiped on every deploy, so the database is the only store
+//    that survives a redeploy and is backed up. Files are written to the
+//    StoredFile table and served back through GET /api/files/:name.
+// 2. Vercel Blob, only when a token is present AND MySQL is unavailable.
+// 3. Local disk, for a host with a persistent volume or local development.
+//
+// Set UPLOAD_STORE=blob or UPLOAD_STORE=disk to skip MySQL deliberately.
+const UPLOAD_STORE = (process.env.UPLOAD_STORE || "mysql").toLowerCase();
 
 const IMAGE_MAX_MB =
   Number(process.env.UPLOAD_MAX_MB) > 0 ? Number(process.env.UPLOAD_MAX_MB) : 10;
@@ -232,6 +245,15 @@ function parseTranscriptUpload(req, res, next) {
 // The size limit is enforced by the token. Returns 501 when Blob is not
 // configured so the client can fall back to the multipart routes above.
 async function clientUploadToken(req, res) {
+  // With the database as the store there is nothing to hand out: the file has
+  // to pass through this API to be written to MySQL. 501 makes the browser fall
+  // back to the multipart routes, which is exactly what we want.
+  if (UPLOAD_STORE === "mysql") {
+    return res.status(501).json({
+      error: "Direct uploads are not configured; files are stored in the database",
+    });
+  }
+
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (!token) {
     return res
@@ -290,17 +312,79 @@ function writeToDisk(file, dir = LOCAL_DIR) {
   return name;
 }
 
-// Writes the buffer to Vercel Blob when configured, otherwise to local disk,
-// and returns the URL of the stored file. A configured-but-failing store (a
-// suspended account, say) falls back to disk instead of failing the upload, so
-// one broken third-party service cannot block content editing. Local uploads
-// come back as a path relative to the API (`/uploads/<name>`); the client
-// rebases it against VITE_API_BASE, so it resolves through the same origin as
-// the rest of the API — the dev proxy locally, the API host when the site is
-// deployed apart — rather than a host baked in at upload time.
+// Writes the bytes into MySQL and returns the URL the site should save. The
+// name is what identifies the row, so the URL stays valid across redeploys.
+async function storeInDatabase(file) {
+  // safeName() is timestamp-based, so two uploads landing in the same
+  // millisecond (a bulk import) would collide on the unique index. Retry with a
+  // random tail rather than failing the second file.
+  let name = safeName(file);
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await prisma.storedFile.create({
+        data: {
+          name,
+          mimeType: file.mimetype,
+          size: file.size,
+          data: file.buffer,
+        },
+      });
+      return `/api/files/${encodeURIComponent(name)}`;
+    } catch (error) {
+      if (error.code === "P2002" && attempt < 3) {
+        const extension = path.extname(name);
+        const base = name.slice(0, name.length - extension.length);
+        name = `${base}-${Math.random().toString(36).slice(2, 7)}${extension}`;
+        continue;
+      }
+      throw error;
+    }
+  }
+}
+
+// Streams a stored file back to the browser. Public: every file reachable here
+// was uploaded to be shown on the public site, and the name carries a timestamp
+// so it is not guessable in practice.
+async function getFile(req, res, next) {
+  const name = path.basename(String(req.params.name || ""));
+  if (!name) return res.status(404).json({ error: "Not found" });
+
+  try {
+    const file = await prisma.storedFile.findUnique({ where: { name } });
+    if (!file) return res.status(404).json({ error: "Not found" });
+
+    res.setHeader("Content-Type", file.mimeType);
+    res.setHeader("Content-Length", file.size);
+    // Immutable: the name embeds a timestamp, so a re-upload is a new name.
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    // Never let a mislabelled file be sniffed into something executable.
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (req.query.download !== undefined) {
+      res.setHeader("Content-Disposition", "attachment");
+    }
+    res.end(file.data);
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function storeFile(file, dir) {
+  if (UPLOAD_STORE === "mysql") {
+    try {
+      return await storeInDatabase(file);
+    } catch (error) {
+      // A file larger than the server's max_allowed_packet is rejected by
+      // MySQL, not by us. Fall through so the upload still lands somewhere
+      // rather than failing outright.
+      console.warn(
+        `Could not store the upload in MySQL (${error.code || error.message}); ` +
+          "falling back to Blob/disk.",
+      );
+    }
+  }
+
   const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (token) {
+  if (token && UPLOAD_STORE !== "disk") {
     try {
       const { put: blobPut } = require("@vercel/blob");
       const blob = await blobPut(
@@ -443,5 +527,6 @@ module.exports = {
   putTranscriptDocument,
   getDocument,
   getDocumentForEditor,
+  getFile,
   clientUploadToken,
 };

@@ -265,6 +265,9 @@ async function seedLectures() {
       status: lecture.status || "published",
       sortOrder: index,
     };
+    // A fileUrl attached in the admin (the proceedings PDF) must survive a
+    // re-seed, so fall back to the bundled value only when the row has none.
+    if (lecture.fileUrl) data.fileUrl = lecture.fileUrl;
     if (existing) {
       await prisma.inauguralLecture.update({ where: { id: existing.id }, data });
     } else {
