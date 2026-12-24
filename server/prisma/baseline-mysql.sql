@@ -368,6 +368,7 @@ CREATE TABLE `Webinar` (
     `summary` LONGTEXT NULL,
     `registerUrl` VARCHAR(512) NULL,
     `recordingUrl` VARCHAR(512) NULL,
+    `fileUrl` VARCHAR(512) NULL,
     `status` VARCHAR(191) NOT NULL DEFAULT 'upcoming',
     `sortOrder` INTEGER NOT NULL DEFAULT 0,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),

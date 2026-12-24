@@ -12,9 +12,71 @@ const WRITABLE = [
   "summary",
   "registerUrl",
   "recordingUrl",
+  "fileUrl",
   "status",
   "sortOrder",
 ];
+
+// The columns that predate webinar materials. If a deploy lands before
+// `node scripts/sync-webinar-file.js --apply` (or `npx prisma db push`), the
+// fileUrl column is absent and a full select fails with P2022. Reads fall back
+// to these columns so the public page and admin keep working; writes without
+// materials also save.
+const BASE_SELECT = {
+  id: true,
+  title: true,
+  category: true,
+  date: true,
+  time: true,
+  duration: true,
+  speaker: true,
+  speakerRole: true,
+  platform: true,
+  summary: true,
+  registerUrl: true,
+  recordingUrl: true,
+  status: true,
+  sortOrder: true,
+  createdAt: true,
+  updatedAt: true,
+};
+
+function isMissingColumnError(error) {
+  if (!error) return false;
+  if (error.code === "P2022") return true;
+  return /column .* does not exist/i.test(String(error.message || ""));
+}
+
+async function readWithFallback(runFull, runBase) {
+  try {
+    return await runFull();
+  } catch (error) {
+    if (!isMissingColumnError(error)) throw error;
+    console.warn(
+      "Webinar materials column is missing from the database — serving " +
+        "webinars without materials. Run `node scripts/sync-webinar-file.js --apply`.",
+    );
+    return runBase();
+  }
+}
+
+function hasMaterials(data) {
+  return typeof data.fileUrl === "string" && data.fileUrl.trim() !== "";
+}
+
+function explainMissingColumn(error) {
+  if (isMissingColumnError(error)) {
+    const err = new Error(
+      "The webinar materials column is missing from the database, so a webinar " +
+        "with materials cannot be saved. Run " +
+        "`node scripts/sync-webinar-file.js --apply` on the server (or " +
+        "`npx prisma db push`), then try again.",
+    );
+    err.status = 503;
+    return err;
+  }
+  return error;
+}
 
 function pick(body) {
   const data = {};
@@ -40,16 +102,28 @@ async function list(req, res) {
   if (q) {
     where.OR = [{ title: { contains: q } }, { speaker: { contains: q } }];
   }
-  const items = await prisma.webinar.findMany({
-    where,
-    orderBy: [{ date: "asc" }, { id: "asc" }],
-  });
+  const items = await readWithFallback(
+    () =>
+      prisma.webinar.findMany({
+        where,
+        orderBy: [{ date: "asc" }, { id: "asc" }],
+      }),
+    () =>
+      prisma.webinar.findMany({
+        where,
+        orderBy: [{ date: "asc" }, { id: "asc" }],
+        select: BASE_SELECT,
+      }),
+  );
   res.json({ data: items, total: items.length });
 }
 
 async function get(req, res) {
   const id = Number(req.params.id);
-  const item = await prisma.webinar.findUnique({ where: { id } });
+  const item = await readWithFallback(
+    () => prisma.webinar.findUnique({ where: { id } }),
+    () => prisma.webinar.findUnique({ where: { id }, select: BASE_SELECT }),
+  );
   if (!item) return res.status(404).json({ error: "Not found" });
   res.json(item);
 }
@@ -57,17 +131,36 @@ async function get(req, res) {
 async function create(req, res) {
   const { title } = req.body;
   if (!title) return res.status(400).json({ error: "Title is required" });
-  const created = await prisma.webinar.create({ data: pick(req.body) });
-  res.json(created);
+  const data = pick(req.body);
+  try {
+    const created = await prisma.webinar.create({ data });
+    res.json(created);
+  } catch (error) {
+    if (isMissingColumnError(error) && !hasMaterials(data)) {
+      const base = { ...data };
+      delete base.fileUrl;
+      const created = await prisma.webinar.create({ data: base });
+      return res.json(created);
+    }
+    throw explainMissingColumn(error);
+  }
 }
 
 async function update(req, res) {
   const id = Number(req.params.id);
-  const updated = await prisma.webinar.update({
-    where: { id },
-    data: pick(req.body),
-  });
-  res.json(updated);
+  const data = pick(req.body);
+  try {
+    const updated = await prisma.webinar.update({ where: { id }, data });
+    res.json(updated);
+  } catch (error) {
+    if (isMissingColumnError(error) && !hasMaterials(data)) {
+      const base = { ...data };
+      delete base.fileUrl;
+      const updated = await prisma.webinar.update({ where: { id }, data: base });
+      return res.json(updated);
+    }
+    throw explainMissingColumn(error);
+  }
 }
 
 async function remove(req, res) {

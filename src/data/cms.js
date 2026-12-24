@@ -343,6 +343,7 @@ function mapWebinar(row) {
     summary: row.summary || "",
     registerUrl: row.registerUrl || "",
     recordingUrl: row.recordingUrl || "",
+    fileUrl: liveFileUrl(row.fileUrl),
     status: row.status || "upcoming",
   };
 }

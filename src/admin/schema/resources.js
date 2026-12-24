@@ -579,6 +579,15 @@ export const RESOURCES = {
         help: "Shown on past sessions.",
       },
       {
+        name: "file",
+        label: "Webinar materials (PDF)",
+        type: "file",
+        maxMb: 100,
+        accept: ".pdf",
+        help: "Optional PDF of the webinar materials — up to 100 MB. Shown on the webinar page for viewing only.",
+        targets: { url: "fileUrl" },
+      },
+      {
         name: "status",
         label: "Status",
         type: "select",

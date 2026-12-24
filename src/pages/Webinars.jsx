@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHeader from "../components/PageHeader.jsx";
 import Reveal from "../components/Reveal.jsx";
@@ -46,7 +46,7 @@ function WebinarDate({ value }) {
   );
 }
 
-function WebinarCard({ webinar }) {
+function WebinarCard({ webinar, onViewMaterials }) {
   const isPast = webinar.status === "past";
   return (
     <article className="webinar-card">
@@ -110,6 +110,15 @@ function WebinarCard({ webinar }) {
             </a>
           )
         )}
+        {webinar.fileUrl && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => onViewMaterials(webinar)}
+          >
+            View materials
+          </button>
+        )}
         <span className="webinar-status">
           {isPast ? "Recording available" : "Free · Open to all"}
         </span>
@@ -118,8 +127,67 @@ function WebinarCard({ webinar }) {
   );
 }
 
+function MaterialsModal({ webinar, onClose }) {
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="webinar-materials-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${webinar.title} materials`}
+      onClick={onClose}
+    >
+      <div
+        className="webinar-materials"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="webinar-materials-head">
+          <div>
+            <p className="eyebrow">Webinar materials</p>
+            <h3>{webinar.title}</h3>
+          </div>
+          <button
+            type="button"
+            className="webinar-materials-close"
+            onClick={onClose}
+            aria-label="Close materials"
+          >
+            ×
+          </button>
+        </div>
+        <div
+          className="webinar-materials-viewer"
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <iframe
+            src={`${webinar.fileUrl}#toolbar=0&navpanes=0&scrollbar=0`}
+            title={`${webinar.title} — materials`}
+            loading="lazy"
+          />
+        </div>
+        <p className="webinar-materials-note">
+          Webinar materials are available to view on this page only and cannot
+          be downloaded.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function Webinars() {
   const [category, setCategory] = useState("All");
+  const [materials, setMaterials] = useState(null);
   const webinars = useWebinars();
 
   const { upcoming, past, next } = useMemo(() => {
@@ -246,7 +314,11 @@ export default function Webinars() {
           {shownUpcoming.length ? (
             <div className="webinar-grid">
               {shownUpcoming.map((webinar) => (
-                <WebinarCard key={webinar.id} webinar={webinar} />
+                <WebinarCard
+                  key={webinar.id}
+                  webinar={webinar}
+                  onViewMaterials={setMaterials}
+                />
               ))}
             </div>
           ) : (
@@ -260,7 +332,11 @@ export default function Webinars() {
           {shownPast.length ? (
             <div className="webinar-grid">
               {shownPast.map((webinar) => (
-                <WebinarCard key={webinar.id} webinar={webinar} />
+                <WebinarCard
+                  key={webinar.id}
+                  webinar={webinar}
+                  onViewMaterials={setMaterials}
+                />
               ))}
             </div>
           ) : (
@@ -294,6 +370,13 @@ export default function Webinars() {
           </div>
         </div>
       </Reveal>
+
+      {materials && (
+        <MaterialsModal
+          webinar={materials}
+          onClose={() => setMaterials(null)}
+        />
+      )}
     </>
   );
 }

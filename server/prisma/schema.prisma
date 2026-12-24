@@ -335,6 +335,7 @@ model Webinar {
   summary      String?   @db.LongText
   registerUrl  String?   @db.VarChar(512)
   recordingUrl String?   @db.VarChar(512)
+  fileUrl      String?   @db.VarChar(512)
   // upcoming | past
   status       String    @default("upcoming")
   sortOrder    Int       @default(0)
