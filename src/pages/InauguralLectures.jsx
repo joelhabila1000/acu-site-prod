@@ -69,7 +69,7 @@ export default function InauguralLectures() {
             otherwise announced.
           </p>
           <p className="lectures-note">
-            Open any lecture to read a short write-up and the full paper.
+            Open any lecture to read a short write-up and the lecture materials.
           </p>
         </div>
       </section>
@@ -134,19 +134,8 @@ export default function InauguralLectures() {
 
                       <div className="lecture-actions">
                         <Link className="btn btn-navy btn-sm" to={path}>
-                          Read lecture
+                          {lecture.fileUrl ? "Read lecture & materials" : "Read lecture"}
                         </Link>
-                        {lecture.fileUrl && (
-                          <a
-                            className="btn btn-outline btn-sm"
-                            href={lecture.fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            download
-                          >
-                            Download PDF
-                          </a>
-                        )}
                       </div>
                     </div>
                   </li>
@@ -225,42 +214,30 @@ export function LectureDetail() {
             </article>
 
             <aside className="lecture-detail-doc">
-              <p className="eyebrow">Lecture document</p>
-              <h2>Read the paper</h2>
+              <p className="eyebrow">Lecture materials</p>
+              <h2>View the material</h2>
 
               {lecture.fileUrl ? (
                 <>
-                  <div className="lecture-pdf">
+                  <div
+                    className="lecture-pdf"
+                    onContextMenu={(event) => event.preventDefault()}
+                  >
                     <iframe
-                      src={lecture.fileUrl}
-                      title={`${lecture.title || `${ordinal} lecture`} — document`}
+                      src={`${lecture.fileUrl}#toolbar=0&navpanes=0&scrollbar=0`}
+                      title={`${lecture.title || `${ordinal} lecture`} — material`}
                       loading="lazy"
                     />
                   </div>
-                  <div className="lecture-doc-actions">
-                    <a
-                      className="btn btn-navy btn-sm"
-                      href={lecture.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      download
-                    >
-                      Download PDF
-                    </a>
-                    <a
-                      className="btn btn-outline btn-sm"
-                      href={lecture.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Open in new tab
-                    </a>
-                  </div>
+                  <p className="lecture-doc-note">
+                    Lecture materials are available to view on this page only and
+                    cannot be downloaded.
+                  </p>
                 </>
               ) : (
                 <p className="lecture-doc-empty">
-                  The paper for this lecture has not been published yet. Check
-                  back soon — it will appear here to read and download.
+                  The material for this lecture has not been published yet. Check
+                  back soon — it will appear here to view.
                 </p>
               )}
             </aside>

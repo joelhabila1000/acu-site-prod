@@ -527,10 +527,11 @@ export const RESOURCES = {
       { name: "venue", label: "Venue", type: "text" },
       {
         name: "file",
-        label: "Proceedings / PDF",
+        label: "Lecture materials (PDF)",
         type: "file",
         maxMb: 100,
-        help: "Optional PDF or document of the lecture — up to 100 MB.",
+        accept: ".pdf",
+        help: "Optional PDF of the lecture materials — up to 100 MB. Shown on the lecture page for viewing only.",
         targets: { url: "fileUrl" },
       },
       { name: "status", label: "Status", type: "select", options: STATUS_EDITORIAL },

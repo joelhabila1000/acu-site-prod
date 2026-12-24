@@ -184,7 +184,7 @@ function FileField({ field, value, onChange }) {
             {busy ? "Uploading…" : "Upload file"}
             <input
               type="file"
-              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+              accept={field.accept || ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"}
               onChange={handleFile}
               hidden
             />

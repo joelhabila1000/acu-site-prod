@@ -37,7 +37,11 @@ export default function FacultyPage() {
           <Link to="/academics" className="faculty-back-link">
             ← Back to Faculties
           </Link>
-          <h1>Faculty of {faculty.name}</h1>
+          <h1>
+            {faculty.name.startsWith("College of")
+              ? faculty.name
+              : `Faculty of ${faculty.name}`}
+          </h1>
           <p>{faculty.tagline}</p>
 
           <div className="faculty-detail-stats">

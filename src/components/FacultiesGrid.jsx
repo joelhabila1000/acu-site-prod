@@ -92,7 +92,11 @@ export default function FacultiesGrid({ limit }) {
               <span className="faculty-index">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <h3>Faculty of {faculty.name}</h3>
+              <h3>
+                {faculty.name.startsWith("College of")
+                  ? faculty.name
+                  : `Faculty of ${faculty.name}`}
+              </h3>
               <p>{faculty.tagline}</p>
               <span className="faculty-link">Explore faculty →</span>
               </div>

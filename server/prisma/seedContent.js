@@ -632,6 +632,37 @@ const FACULTIES = [
     ],
   },
   {
+    name: "College of Medicine",
+    slug: "college-of-medicine",
+    tagline: "Training compassionate, skilled physicians for Nigeria and beyond.",
+    summary:
+      "The College of Medicine offers a rigorous medical education that combines strong basic and clinical sciences with hands-on training in teaching hospitals, preparing graduates for confident, ethical practice as physicians.",
+    dean: "To be announced",
+    programmes: ["Medicine and Surgery"],
+    researchAreas: [
+      "Clinical medicine",
+      "Anatomy and physiology",
+      "Medical ethics",
+      "Public health and preventive medicine",
+    ],
+    highlights: [
+      "Integrated basic and clinical sciences training",
+      "Clinical rotations in teaching hospitals",
+      "Ethics-driven, patient-centred medical education",
+    ],
+    facilities: [
+      "Human anatomy laboratory",
+      "Clinical skills and simulation laboratory",
+      "Teaching hospital placement",
+    ],
+    careerOutcomes: [
+      "Medical doctors",
+      "House officers",
+      "Clinical researchers",
+      "Public health physicians",
+    ],
+  },
+  {
     name: "Communication & Media Studies",
     slug: "communication-media-studies",
     tagline: "Shaping voices, stories and public influence.",

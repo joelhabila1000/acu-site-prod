@@ -102,7 +102,7 @@ export default function Footer() {
               <a href="/contact">Contact Us</a>
               <a href="/admissions">Admissions</a>
               <a href="/academics">Academics </a>
-              <Link to="/news">News &amp; Events</Link>
+              <Link to="/news">News & Events</Link>
               <Link to="/gallery">Gallery</Link>
               <Link to="/">Staff Directory</Link>
               <Link to="/library">Library</Link>
