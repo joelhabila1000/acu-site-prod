@@ -374,6 +374,38 @@ export const FACULTIES = [
     ],
   },
   {
+    name: "College of Pharmacy",
+    slug: "college-of-pharmacy",
+    url: "/faculties/college-of-pharmacy",
+    tagline: "Advancing healthcare through the science of pharmacy.",
+    summary:
+      "The College of Pharmacy trains pharmacists and pharmaceutical scientists in drug discovery, formulation, clinical pharmacy and patient-centred care, equipping them to strengthen healthcare delivery in Nigeria and beyond.",
+    dean: "To be announced",
+    programmes: ["Pharmacy"],
+    researchAreas: [
+      "Pharmaceutical chemistry",
+      "Pharmacology and toxicology",
+      "Clinical pharmacy",
+      "Drug development and regulatory affairs",
+    ],
+    highlights: [
+      "Science-led pharmacy training",
+      "Clinical pharmacy practice",
+      "Drug research and discovery focus",
+    ],
+    facilities: [
+      "Pharmaceutical chemistry laboratory",
+      "Pharmacology laboratory",
+      "Pharmacy practice and dispensing laboratory",
+    ],
+    careerOutcomes: [
+      "Pharmacists",
+      "Clinical pharmacy specialists",
+      "Pharmaceutical researchers",
+      "Drug regulatory officers",
+    ],
+  },
+  {
     name: "Communication & Media Studies",
     slug: "communication-media-studies",
     url: "/faculties/communication-media-studies",

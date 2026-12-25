@@ -11,10 +11,11 @@ export default function Academics() {
       <section className="academics-hero">
         <div className="container academics-hero-content">
           <p className="eyebrow">Academic distinction</p>
-          <h1>Explore Our Faculties</h1>
+          <h1>Explore Our Faculties &amp; Colleges</h1>
           <p>
-            Discover the faculties, programmes and learning communities shaping
-            the next generation of leaders at Ajayi Crowther University.
+            Discover the faculties, colleges, programmes and learning
+            communities shaping the next generation of leaders at Ajayi Crowther
+            University.
           </p>
           <div className="academics-stat-strip">
             {stats.slice(0, 2).map((stat) => (
@@ -30,11 +31,11 @@ export default function Academics() {
       <section className="section">
         <div className="container">
           <div className="section-head center">
-            <p className="eyebrow" style={{ justifyContent: "center" }}>Faculties</p>
+            <p className="eyebrow" style={{ justifyContent: "center" }}>Faculties &amp; Colleges</p>
             <h2>Find Your Academic Path</h2>
             <p>
-              Search by faculty or programme, then select a faculty to explore
-              its academic offerings, facilities and career pathways.
+              Search by faculty, college or programme, then select one to
+              explore its academic offerings, facilities and career pathways.
             </p>
           </div>
           <FacultiesGrid />

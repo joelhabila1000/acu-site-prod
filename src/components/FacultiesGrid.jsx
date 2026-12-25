@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useFaculties } from "../data/cms.js";
 import { IMAGES } from "../data/content.js";
+import { institutionKind, institutionLabel } from "../lib/format.js";
 import "./FacultiesGrid.css";
 
 export default function FacultiesGrid({ limit }) {
@@ -9,7 +10,9 @@ export default function FacultiesGrid({ limit }) {
   const [search, setSearch] = useState("");
   const [letter, setLetter] = useState("");
   const source = limit ? faculties.slice(0, limit) : faculties;
-  const letters = [...new Set(source.map((faculty) => faculty.name[0]))].sort();
+  const letters = [
+    ...new Set(source.map((faculty) => institutionLabel(faculty.name)[0])),
+  ].sort();
   const cardImages = [
     IMAGES.heroCampusOne,
     IMAGES.heroCampusTwo,
@@ -24,14 +27,16 @@ export default function FacultiesGrid({ limit }) {
     const query = search.trim().toLowerCase();
 
     return source.filter((faculty) => {
+      const label = institutionLabel(faculty.name);
       const matchesSearch =
         !query ||
+        label.toLowerCase().includes(query) ||
         faculty.name.toLowerCase().includes(query) ||
         faculty.summary.toLowerCase().includes(query) ||
         faculty.programmes.some((programme) =>
           programme.toLowerCase().includes(query),
         );
-      const matchesLetter = !letter || faculty.name.startsWith(letter);
+      const matchesLetter = !letter || label.startsWith(letter);
 
       return matchesSearch && matchesLetter;
     });
@@ -47,7 +52,7 @@ export default function FacultiesGrid({ limit }) {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search faculties or programmes"
+              placeholder="Search faculties, colleges or programmes"
             />
           </label>
 
@@ -72,7 +77,7 @@ export default function FacultiesGrid({ limit }) {
           </div>
 
           <p className="faculty-result-count" aria-live="polite">
-            {list.length} {list.length === 1 ? "faculty" : "faculties"}
+            {list.length} {list.length === 1 ? "result" : "results"}
           </p>
         </div>
       )}
@@ -92,20 +97,18 @@ export default function FacultiesGrid({ limit }) {
               <span className="faculty-index">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <h3>
-                {faculty.name.startsWith("College of")
-                  ? faculty.name
-                  : `Faculty of ${faculty.name}`}
-              </h3>
+              <h3>{institutionLabel(faculty.name)}</h3>
               <p>{faculty.tagline}</p>
-              <span className="faculty-link">Explore faculty →</span>
+              <span className="faculty-link">
+                Explore {institutionKind(faculty.name).toLowerCase()} →
+              </span>
               </div>
             </Link>
           ))}
         </div>
       ) : (
         <div className="faculty-empty-state">
-          <p>No faculties match that search.</p>
+          <p>No faculties or colleges match that search.</p>
           <button type="button" onClick={() => { setSearch(""); setLetter(""); }}>
             Clear filters
           </button>

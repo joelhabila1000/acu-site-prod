@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useFaculties, useSite } from "../data/cms.js";
+import { institutionKind, institutionLabel } from "../lib/format.js";
 import "./FacultyPage.css";
 
 export default function FacultyPage() {
@@ -13,14 +14,14 @@ export default function FacultyPage() {
       <section className="section">
         <div className="container">
           <div className="not-found-panel">
-            <p className="eyebrow">Faculty not found</p>
-            <h1>Faculty Page Unavailable</h1>
+            <p className="eyebrow">Faculty or college not found</p>
+            <h1>Faculty / College Page Unavailable</h1>
             <p>
-              The faculty you are looking for does not exist or has not been
-              published.
+              The faculty or college you are looking for does not exist or has
+              not been published.
             </p>
             <Link to="/academics" className="btn btn-navy">
-              Back to Faculties
+              Back to Faculties &amp; Colleges
             </Link>
           </div>
         </div>
@@ -29,19 +30,17 @@ export default function FacultyPage() {
   }
 
   const programmeCount = faculty.programmes.length;
+  const kind = institutionKind(faculty.name);
+  const label = institutionLabel(faculty.name);
 
   return (
     <div className="faculty-page">
       <section className="faculty-detail-hero">
         <div className="container">
           <Link to="/academics" className="faculty-back-link">
-            ← Back to Faculties
+            ← Back to Faculties &amp; Colleges
           </Link>
-          <h1>
-            {faculty.name.startsWith("College of")
-              ? faculty.name
-              : `Faculty of ${faculty.name}`}
-          </h1>
+          <h1>{label}</h1>
           <p>{faculty.tagline}</p>
 
           <div className="faculty-detail-stats">
@@ -63,15 +62,15 @@ export default function FacultyPage() {
             <img
               className="faculty-hero-image"
               src={faculty.image}
-              alt={`${faculty.name} faculty`}
+              alt={label}
             />
           ) : (
             <div
               className="faculty-hero-image-placeholder"
               role="img"
-              aria-label={`No image set for the Faculty of ${faculty.name}`}
+              aria-label={`No image set for the ${label}`}
             >
-              Add a faculty image in the admin
+              Add a {kind.toLowerCase()} image in the admin
             </div>
           )}
         </div>
@@ -81,7 +80,7 @@ export default function FacultyPage() {
         <div className="faculty-detail-main">
           <section>
             <p className="eyebrow">Overview</p>
-            <h2>Faculty Overview</h2>
+            <h2>{kind} Overview</h2>
             <p className="faculty-detail-intro">{faculty.summary}</p>
           </section>
 
@@ -98,11 +97,11 @@ export default function FacultyPage() {
           )}
 
           <section className="faculty-leadership-card">
-            <p className="eyebrow">Faculty Leadership</p>
+            <p className="eyebrow">{kind} Leadership</p>
             <h2>{faculty.dean}</h2>
             <p>
-              Leading the faculty’s academic community, teaching and research
-              priorities.
+              Leading the {kind.toLowerCase()}’s academic community, teaching
+              and research priorities.
             </p>
           </section>
 
@@ -182,7 +181,7 @@ export default function FacultyPage() {
               Apply Now
             </a>
             <Link to="/academics" className="btn btn-outline">
-              Explore Faculties
+              Explore Faculties &amp; Colleges
             </Link>
           </div>
 
@@ -229,7 +228,10 @@ export default function FacultyPage() {
       <section className="faculty-bottom-cta">
         <div className="container">
           <h2>Begin Your Journey</h2>
-          <p>Join a faculty where excellence, discovery and purpose converge.</p>
+          <p>
+            Join a faculty or college where excellence, discovery and purpose
+            converge.
+          </p>
           <div>
             <a
               href={site.applyUrl}
@@ -240,7 +242,7 @@ export default function FacultyPage() {
               Apply Now
             </a>
             <Link to="/academics" className="btn btn-outline-navy">
-              View All Faculties
+              View All Faculties &amp; Colleges
             </Link>
           </div>
         </div>

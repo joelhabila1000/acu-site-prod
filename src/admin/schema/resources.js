@@ -223,17 +223,17 @@ export const RESOURCES = {
   },
 
   faculties: {
-    title: "Faculties & Programmes",
-    singular: "Faculty",
+    title: "Faculties, Colleges & Programmes",
+    singular: "Faculty or College",
     endpoint: "/api/faculties",
     columns: [
-      { key: "name", label: "Faculty" },
+      { key: "name", label: "Faculty / College" },
       { key: "dean", label: "Dean" },
       { key: "status", label: "Status" },
     ],
     defaults: { status: "active", sortOrder: 0 },
     fields: [
-      { name: "name", label: "Faculty name", type: "text", required: true },
+      { name: "name", label: "Faculty or college name", type: "text", required: true },
       { name: "slug", label: "Slug", type: "text", help: "Leave blank to generate from the name." },
       { name: "tagline", label: "Tagline", type: "text" },
       { name: "summary", label: "Overview", type: "textarea" },
