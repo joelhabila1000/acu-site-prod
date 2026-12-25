@@ -216,7 +216,7 @@ app.use((err, req, res, _next) => {
       ? "A record with that unique value already exists"
       : err.code === "P2025"
         ? "Not found"
-        : status < 500
+        : status < 500 || err.expose
           ? err.message
           : "Server error";
 

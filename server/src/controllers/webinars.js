@@ -47,11 +47,48 @@ function isMissingColumnError(error) {
   return /column .* does not exist/i.test(String(error.message || ""));
 }
 
+// Managed hosts do not run scripts/sync-webinar-file.js during deploy, so the
+// first request that detects the missing column adds it in place and retries.
+// The ALTER is additive (a nullable VARCHAR) and checked against
+// INFORMATION_SCHEMA first. Deduped so concurrent requests only try once.
+let ensureColumnPromise = null;
+
+function ensureFileUrlColumn() {
+  if (!ensureColumnPromise) {
+    ensureColumnPromise = (async () => {
+      try {
+        const rows = await prisma.$queryRawUnsafe(
+          "SELECT COUNT(*) AS n FROM INFORMATION_SCHEMA.COLUMNS " +
+            "WHERE TABLE_SCHEMA = DATABASE() " +
+            "AND TABLE_NAME = 'Webinar' AND COLUMN_NAME = 'fileUrl'",
+        );
+        if (rows.length && Number(rows[0].n) > 0) return true;
+        await prisma.$executeRawUnsafe(
+          "ALTER TABLE `Webinar` ADD COLUMN `fileUrl` VARCHAR(512) NULL AFTER `recordingUrl`",
+        );
+        console.log("Added missing Webinar.fileUrl column to the database.");
+        return true;
+      } catch (error) {
+        console.warn(
+          "Could not add the Webinar.fileUrl column automatically (" +
+            (error.code || error.message) +
+            "). Run `node scripts/sync-webinar-file.js --apply` on the server.",
+        );
+        return false;
+      }
+    })();
+  }
+  return ensureColumnPromise;
+}
+
 async function readWithFallback(runFull, runBase) {
   try {
     return await runFull();
   } catch (error) {
     if (!isMissingColumnError(error)) throw error;
+    if (await ensureFileUrlColumn()) {
+      return runFull();
+    }
     console.warn(
       "Webinar materials column is missing from the database — serving " +
         "webinars without materials. Run `node scripts/sync-webinar-file.js --apply`.",
@@ -73,6 +110,7 @@ function explainMissingColumn(error) {
         "`npx prisma db push`), then try again.",
     );
     err.status = 503;
+    err.expose = true;
     return err;
   }
   return error;
@@ -136,11 +174,17 @@ async function create(req, res) {
     const created = await prisma.webinar.create({ data });
     res.json(created);
   } catch (error) {
-    if (isMissingColumnError(error) && !hasMaterials(data)) {
-      const base = { ...data };
-      delete base.fileUrl;
-      const created = await prisma.webinar.create({ data: base });
-      return res.json(created);
+    if (isMissingColumnError(error)) {
+      if (hasMaterials(data) && (await ensureFileUrlColumn())) {
+        const created = await prisma.webinar.create({ data });
+        return res.json(created);
+      }
+      if (!hasMaterials(data)) {
+        const base = { ...data };
+        delete base.fileUrl;
+        const created = await prisma.webinar.create({ data: base });
+        return res.json(created);
+      }
     }
     throw explainMissingColumn(error);
   }
@@ -153,11 +197,17 @@ async function update(req, res) {
     const updated = await prisma.webinar.update({ where: { id }, data });
     res.json(updated);
   } catch (error) {
-    if (isMissingColumnError(error) && !hasMaterials(data)) {
-      const base = { ...data };
-      delete base.fileUrl;
-      const updated = await prisma.webinar.update({ where: { id }, data: base });
-      return res.json(updated);
+    if (isMissingColumnError(error)) {
+      if (hasMaterials(data) && (await ensureFileUrlColumn())) {
+        const updated = await prisma.webinar.update({ where: { id }, data });
+        return res.json(updated);
+      }
+      if (!hasMaterials(data)) {
+        const base = { ...data };
+        delete base.fileUrl;
+        const updated = await prisma.webinar.update({ where: { id }, data: base });
+        return res.json(updated);
+      }
     }
     throw explainMissingColumn(error);
   }
