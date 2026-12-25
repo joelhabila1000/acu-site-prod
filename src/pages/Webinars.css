@@ -277,6 +277,15 @@
   gap: 12px;
   margin-top: auto;
 }
+.webinar-actions .btn-outline-navy {
+  background: transparent;
+  border: 1.5px solid var(--navy-900);
+  color: var(--navy-900);
+}
+.webinar-actions .btn-outline-navy:hover {
+  background: var(--navy-900);
+  color: var(--white);
+}
 .webinar-status {
   font-size: 0.78rem;
   color: var(--ink-500);

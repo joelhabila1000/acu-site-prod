@@ -113,7 +113,7 @@ function WebinarCard({ webinar, onViewMaterials }) {
         {webinar.fileUrl && (
           <button
             type="button"
-            className="btn btn-outline btn-sm"
+            className="btn btn-outline-navy btn-sm"
             onClick={() => onViewMaterials(webinar)}
           >
             View materials
